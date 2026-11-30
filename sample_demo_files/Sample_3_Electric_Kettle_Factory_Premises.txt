@@ -1,0 +1,33 @@
+================================================================================
+FACTORY DOCUMENT & PREMISES VERIFICATION STATEMENT
+================================================================================
+Factory License and Manufacturing Unit Registration Statement
+
+MANUFACTURING UNIT IDENTIFICATION:
+Factory Name: Apex Home Appliances Manufacturing Works
+Factory Address: Plot 45, Sector 8, IMT Manesar, Gurugram 122051
+State: Haryana, India
+GSTIN: 07AAAAA0000A1Z5
+Factory License No: FL-HR-2022-88194
+Validity of Factory License: 31/12/2028
+
+PRODUCT LINE COVERAGE:
+Product: Electric Kettle and Household Appliances
+Conforming Standards: IS 302 (Part 1) and IS 302-2-15
+Brand Name: Apex RapidBoil
+Commercial Production Commencement Date: 14/01/2023
+
+PLANT CAPACITY & INFRASTRUCTURE:
+Production Capacity: 1500 units per day
+Installed Capacity: 2000 units per day
+Operating Shifts: 2 shifts per day
+
+PLANT AND MACHINERY REGISTER:
+Machinery: Deep drawing hydraulic press 100T, Spot welding station, Ultrasonic plastic welding, Automatic temperature calibrator, Final inspection testing conveyor
+Raw Material Inspection: Food grade 304 stainless steel sheets, BPA-free heat resistant polypropylene, Strix thermostat heating elements
+
+QUALITY ASSURANCE MANAGEMENT:
+In-house Quality Control Manual: QCM-EK-REV4
+In-house Testing Laboratory: Fully equipped with Insulation Tester, Earth Tester, Leakage Current meter, Endurance test rig.
+Unit Status: OPERATIONAL AND COMPLIANT WITH BIS SCHEME-I REQUIREMENTS
+================================================================================

@@ -12,14 +12,71 @@ export class ApiError extends Error {
   }
 }
 
+export function getSessionId(): string {
+  try {
+    let sid = localStorage.getItem('bis_session_id')
+    if (!sid) {
+      sid = 'SESS-' + Math.random().toString(36).substring(2, 12) + Date.now().toString(36)
+      localStorage.setItem('bis_session_id', sid)
+    }
+    return sid
+  } catch {
+    return 'SESS-local'
+  }
+}
+
+export function saveAuditToken(auditId: string, token: string) {
+  if (!auditId || !token) return
+  try {
+    const existing = JSON.parse(localStorage.getItem('bis_audit_tokens') || '{}')
+    existing[auditId] = token
+    localStorage.setItem('bis_audit_tokens', JSON.stringify(existing))
+  } catch { /* ignore storage errors */ }
+}
+
+export function getAuditToken(auditId: string): string | null {
+  if (!auditId) return null
+  try {
+    const existing = JSON.parse(localStorage.getItem('bis_audit_tokens') || '{}')
+    return existing[auditId] || null
+  } catch {
+    return null
+  }
+}
+
+export function getSavedAuditIds(): string[] {
+  try {
+    const existing = JSON.parse(localStorage.getItem('bis_audit_tokens') || '{}')
+    return Object.keys(existing)
+  } catch {
+    return []
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit, timeoutMs = 120000): Promise<T> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+
+  const auditMatch = path.match(/\/compliance\/audit\/([a-zA-Z0-9\-]+)/)
+  const auditToken = auditMatch ? getAuditToken(auditMatch[1]) : null
+
+  const authHeaders: Record<string, string> = {
+    'X-Session-ID': getSessionId(),
+  }
+  if (auditToken) {
+    authHeaders['X-Audit-Token'] = auditToken
+    authHeaders['Authorization'] = `Bearer ${auditToken}`
+  }
+
   try {
     const res = await fetch(API_BASE + path, {
       ...init,
       signal: ctrl.signal,
-      headers: { ...(init?.headers || {}), ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        ...authHeaders,
+        ...(init?.headers || {}),
+        ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      },
     })
     if (!res.ok) {
       let detail = ''

@@ -1,0 +1,21 @@
+================================================================================
+FACTORY DOCUMENT & PREMISES STATEMENT
+================================================================================
+Manufacturing Unit Registration and Inspection Statement
+
+Factory Name: Supreme Furniture Manufacturing Works
+Factory Address: Plot 21, MIDC Industrial Area, Chakan, Pune 411019
+State: Maharashtra, India
+GSTIN: 27AAAAA1234B1Z2
+Product: Work Chairs and Office Furniture
+Conforming Standard: IS 17631
+
+PRODUCTION CAPACITY & REGISTER:
+Production Capacity: 500 units per day
+Installed Capacity: 750 units per day
+Machinery: Hydraulic press 40T, Robotic MIG welding station, CNC pipe bending machine, Electrostatic powder coating booth, Automated durability test rig
+Factory License No: MH-PUN-FACT-2021-9921
+Validity: 31/12/2028
+
+Unit Status: OPERATIONAL AND COMPLIANT
+================================================================================

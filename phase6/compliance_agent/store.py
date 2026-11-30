@@ -3,9 +3,12 @@
 Local storage only. No Postgres tables, no cloud. User documents live under
 phase6/data/audits/<audit_id>/ and NEVER enter the BIS Qdrant collection.
 """
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import time
 import uuid
 
@@ -27,10 +30,14 @@ def _safe_id(audit_id):
     return re.sub(r"[^a-zA-Z0-9\-]", "", str(audit_id))[:40]
 
 
-def new_audit(product_text):
-    """Creates the audit context (spec section 29 shape)."""
+def new_audit(product_text, session_id=""):
+    """Creates the audit context (spec section 29 shape) with secure access token."""
     audit_id = "AUD-%s" % uuid.uuid4().hex[:12]
+    access_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(access_token.encode("utf-8")).hexdigest()
     ctx = {"audit_id": audit_id,
+           "token_hash": token_hash,
+           "session_id": str(session_id or "")[:80],
            "product_text": product_text[:400],
            "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
            "status": "CREATED",
@@ -40,7 +47,22 @@ def new_audit(product_text):
            "score": {}, "gaps": [], "remediation": [],
            "bis_sources": [], "report_md": ""}
     save(ctx)
+    ctx["access_token"] = access_token
     return ctx
+
+
+def verify_token(ctx, token):
+    """Verifies that the provided token matches the audit's token_hash."""
+    if not ctx:
+        return False
+    expected_hash = ctx.get("token_hash")
+    if not expected_hash:
+        # Legacy audit created without token: treat as open or require regeneration
+        return True
+    if not token:
+        return False
+    actual_hash = hashlib.sha256(str(token).strip().encode("utf-8")).hexdigest()
+    return hmac.compare_digest(actual_hash, expected_hash)
 
 
 def load(audit_id):
@@ -54,21 +76,29 @@ def load(audit_id):
 def save(ctx):
     audit_id = _safe_id(ctx.get("audit_id"))
     ctx["audit_id"] = audit_id
+    to_save = dict(ctx)
+    to_save.pop("access_token", None)  # Plaintext token is NEVER persisted
     with open(_path(audit_id), "w", encoding="utf-8") as f:
-        json.dump(ctx, f, indent=1, ensure_ascii=False)
+        json.dump(to_save, f, indent=1, ensure_ascii=False)
     return audit_id
 
 
-def list_audits():
+def list_audits(session_id=None, audit_ids=None):
+    """List audits, restricted to session_id or explicit audit_ids when provided."""
     out = []
     if not os.path.isdir(cfg.UPLOADS_DIR):
         return out
+    allowed_ids = set(audit_ids) if audit_ids else None
     for name in sorted(os.listdir(cfg.UPLOADS_DIR)):
+        if allowed_ids is not None and name not in allowed_ids:
+            continue
         p = os.path.join(cfg.UPLOADS_DIR, name, "audit_context.json")
         if os.path.exists(p):
             try:
                 with open(p, encoding="utf-8") as f:
                     ctx = json.load(f)
+                if session_id and ctx.get("session_id") != session_id:
+                    continue
                 out.append({"audit_id": ctx.get("audit_id"),
                             "product_text": ctx.get("product_text"),
                             "status": ctx.get("status"),

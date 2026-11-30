@@ -1,0 +1,56 @@
+================================================================================
+TEST REPORT — BIS CONFORMITY ASSESSMENT
+================================================================================
+BIS RECOGNIZED TESTING LABORATORY
+Laboratory: National Test House Mumbai
+Report Reference No: NTH/WR/ELEC/2026/8421
+Test Certificate No: TC-BIS-2026-9041
+
+Tested in accordance with Indian Standard: IS 302 (Part 1)
+Product: Electric Kettle (Rapid Boil Electric Liquid Heater)
+Model No: EK-2200X
+Applicant / Manufacturer: Apex Home Appliances Manufacturing Works
+Sample Received Date: 10/07/2026
+Test Date: 20/07/2026
+
+--------------------------------------------------------------------------------
+TEST RESULTS & PARAMETER VERIFICATION TABLE:
+--------------------------------------------------------------------------------
+1. Test Name: High Voltage and Electric Strength Test
+   Clause Reference: Clause 13.3
+   Specified Parameter: 1500 V AC applied for 60 seconds with no flashover
+   Observed Value: 1500 V AC applied; leakage current < 0.25 mA; no flashover
+   Result: PASS
+
+2. Test Name: Earth Continuity and Earthing Resistance Test
+   Clause Reference: Clause 27.5
+   Specified Parameter: Resistance shall not exceed 0.1 Ohm at 25 A
+   Observed Value: 0.04 Ohm recorded
+   Result: PASS
+
+3. Test Name: Leakage Current and Electric Strength at Operating Temperature
+   Clause Reference: Clause 13.2
+   Specified Parameter: Max leakage current 0.75 mA under full load boil
+   Observed Value: 0.18 mA recorded
+   Result: PASS
+
+4. Test Name: Power Input and Heating Temperature Rise
+   Clause Reference: Clause 10.1 & Clause 11
+   Specified Parameter: Power within +5% of rated 2000W; handle rise < 35 K
+   Observed Value: 1980 W (+- 1%); handle temperature rise 14 K
+   Result: PASS
+
+5. Test Name: Moisture Resistance and Overflow Test
+   Clause Reference: Clause 15.2
+   Specified Parameter: 1% saline liquid overflow test without dielectric failure
+   Observed Value: Complies with insulation integrity
+   Result: PASS
+
+--------------------------------------------------------------------------------
+FINAL ASSESSMENT & VERDICT:
+Tested by: Senior Scientific Officer, High Voltage Electrical Division
+Tested in accordance with IS 302 (Part 1) and IS 302-2-15 specifications.
+Overall Test Result: PASS
+Result: PASS
+Status: CONFORMS TO ALL BIS ELECTRICAL SAFETY REQUIREMENTS
+================================================================================

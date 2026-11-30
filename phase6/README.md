@@ -76,8 +76,11 @@ python phase6/run_phase6.py --serve          # uvicorn :8002
 - Missing BIS data -> "Authoritative BIS evidence was not found in the
   current knowledge base."
 
-## Privacy
+## Privacy & Access Control
 
-Uploaded documents are USER EVIDENCE: local files under
-`phase6/data/audits/<audit_id>/`, never inserted into the BIS Qdrant
-collection, never global knowledge, never training data.
+- **Audit Authorization:** Every audit generates a cryptographically secure `access_token` upon creation.
+- **Protected Endpoints:** All `/api/compliance/audit/{id}/*` operations require authorization via `Authorization: Bearer <token>`, `X-Audit-Token: <token>`, or `?token=<token>`. Unauthorized requests return `401 Unauthorized`.
+- **Enumeration Prevention:** `GET /api/compliance/audits` isolates audits per `X-Session-ID` or explicit authorized IDs; global enumeration is restricted to `ADMIN_API_KEY`.
+- **Local Isolation:** Uploaded documents are USER EVIDENCE: local files under
+  `phase6/data/audits/<audit_id>/`, never inserted into the BIS Qdrant
+  collection, never global knowledge, never training data. Plaintext tokens are never persisted to disk.

@@ -1,6 +1,16 @@
 /* Domain API modules — every backend call the frontend makes. */
 
-import { get, post, postForm, qs } from './client'
+import {
+  API_BASE,
+  get,
+  post,
+  postForm,
+  qs,
+  saveAuditToken,
+  getAuditToken,
+  getSessionId,
+  getSavedAuditIds,
+} from './client'
 import type {
   AgentRunResponse, ChatResponse, HealthResponse,
 } from '../types/api'
@@ -67,8 +77,13 @@ export const searchApi = {
 
 /* ---- compliance (Phase 6) ---- */
 export const complianceApi = {
-  createAudit: (productText: string) =>
-    post<any>('/compliance/audit', { product_text: productText }, 120000),
+  createAudit: async (productText: string) => {
+    const res = await post<any>('/compliance/audit', { product_text: productText }, 120000)
+    if (res?.audit_id && res?.access_token) {
+      saveAuditToken(res.audit_id, res.access_token)
+    }
+    return res
+  },
   upload: (auditId: string, file: File) => {
     const form = new FormData()
     form.append('file', file)
@@ -82,12 +97,25 @@ export const complianceApi = {
   report: (auditId: string, fmt: 'json' | 'markdown' = 'json') =>
     get<any>(`/compliance/audit/${auditId}/report${qs({ fmt })}`),
   reportMarkdown: async (auditId: string) => {
-    const res = await fetch(`/api/compliance/audit/${auditId}/report?fmt=markdown`)
-    if (!res.ok) throw new Error('report not available')
+    const token = getAuditToken(auditId)
+    const headers: Record<string, string> = {
+      'X-Session-ID': getSessionId(),
+    }
+    if (token) {
+      headers['X-Audit-Token'] = token
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    const tokenQuery = token ? `&token=${encodeURIComponent(token)}` : ''
+    const res = await fetch(`${API_BASE}/compliance/audit/${auditId}/report?fmt=markdown${tokenQuery}`, { headers })
+    if (!res.ok) throw new Error('report not available or unauthorized')
     return res.text()
   },
   recheck: (auditId: string) =>
     post<any>(`/compliance/audit/${auditId}/recheck`, undefined, 300000),
   audit: (auditId: string) => get<any>(`/compliance/audit/${auditId}`),
-  audits: () => get<any>('/compliance/audits'),
+  audits: () => {
+    const saved = getSavedAuditIds()
+    const q = saved.length ? qs({ audit_ids: saved.join(',') }) : ''
+    return get<any>(`/compliance/audits${q}`)
+  },
 }

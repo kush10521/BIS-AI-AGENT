@@ -1,0 +1,40 @@
+================================================================================
+BIS RECOGNIZED TESTING LABORATORY
+TEST REPORT
+================================================================================
+Laboratory: National Test House Mumbai
+Report No: NTH/FUR/2026/1102
+Test Certificate No: TC-BIS-FUR-2026-44
+
+Tested in accordance with Indian Standard: IS 17631
+Product: Work Chairs (Office Work Chairs)
+Model No: ErgoChair Pro Executive
+Applicant: Supreme Furniture Manufacturing Works
+Test Date: 05/06/2026
+
+TEST RESULTS:
+1. Test Name: Stability test
+   Test Method: IS 17631 Clause 5.1
+   Observation: Tested with 600N vertical loading and 20N horizontal pull; no overturn.
+   Result: PASS
+
+2. Test Name: Seating Durability and Fatigue Test
+   Test Method: IS 17631 Clause 5.2
+   Observation: 100,000 cyclic impacts at 950N; no structural damage or weld rupture.
+   Result: PASS
+
+3. Test Name: Backrest Strength and Deflection Test
+   Test Method: IS 17631 Clause 5.3
+   Observation: Static load 330N applied; residual deflection < 2mm.
+   Result: PASS
+
+4. Test Name: Swivel and Caster Wheel Durability Test
+   Test Method: IS 17631 Clause 5.4
+   Observation: 50,000 cycles under 110 kg payload; rolling resistance normal.
+   Result: PASS
+
+Tested by: Senior Quality Officer, Physical & Mechanical Division
+Overall Test Result: PASS
+Result: PASS
+Status: CONFORMS TO IS 17631 SPECIFICATIONS
+================================================================================

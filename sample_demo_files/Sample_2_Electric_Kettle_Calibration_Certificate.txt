@@ -1,0 +1,38 @@
+================================================================================
+CALIBRATION CERTIFICATE — PRECISION ELECTRICAL TESTING EQUIPMENT
+================================================================================
+NABL ACCREDITED CALIBRATION LABORATORY
+Calibration Laboratory: National Test House Calibration Laboratory
+Certificate No: CC-2026-0891
+NABL Accreditation Certificate: CC-2419
+
+EQUIPMENT DETAILS:
+Instrument: Digital High Voltage Breakdown & Insulation Tester
+Instrument ID: HVT-EK-042
+Serial No: HVT2024-9912A
+Manufacturer: QuadTech Precision Instruments
+Location of Use: Production Line Quality Inspection Station #3, Apex Works
+
+CALIBRATION DATES & VALIDITY:
+Calibration Date: 15/06/2026
+Valid Until: 15/06/2028
+Next Calibration Due: 15/06/2028
+Environmental Conditions: 25 deg C +- 2 deg C; 55% Relative Humidity
+
+METROLOGICAL TRACEABILITY:
+Calibrated using NIST traceable reference standards.
+Master Reference Standard: High Voltage Transfer Standard HVS-10KV (Cal Cert: REF-9901-NIST).
+Uncertainty of Measurement: +- 0.45% at 95% confidence level (k=2).
+
+CALIBRATION READINGS & TOLERANCE VERIFICATION:
+- Nominal Set: 500 V AC  | Measured: 499.8 V AC | Error: -0.04% | Within Limits: OK
+- Nominal Set: 1000 V AC | Measured: 1000.4 V AC | Error: +0.04% | Within Limits: OK
+- Nominal Set: 1500 V AC | Measured: 1500.1 V AC | Error: +0.01% | Within Limits: OK
+- Nominal Set: 2000 V AC | Measured: 1999.2 V AC | Error: -0.04% | Within Limits: OK
+
+CALIBRATION VERDICT:
+Calibration Result: PASS
+Result: PASS
+The instrument ID HVT-EK-042 is calibrated and certified fit for dielectric testing.
+Authorized Signatory: Head of Metrology & Calibration Division
+================================================================================

@@ -1,0 +1,23 @@
+================================================================================
+CALIBRATION CERTIFICATE — MECHANICAL TESTING RIG
+================================================================================
+NABL ACCREDITED CALIBRATION LABORATORY
+Calibration Laboratory: ACME Calibration Laboratory, Pune
+Certificate No: CC-2026-0042
+Accreditation No: NABL-CC-1920
+
+Instrument: Digital Load Cell and Force Gauge Rig
+Instrument ID: MCH-021
+Calibration Date: 12/03/2026
+Valid Until: 12/03/2028
+Next Calibration Due: 12/03/2028
+
+METROLOGICAL TRACEABILITY:
+Calibrated using master reference weights traceable to NIST and National Physical Laboratory (NPL) standards.
+Result: PASS
+
+CALIBRATION VERDICT:
+Calibration Result: PASS
+Result: PASS
+Instrument ID MCH-021 is certified for mechanical testing per IS 17631 standards.
+================================================================================

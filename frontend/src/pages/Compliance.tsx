@@ -5,6 +5,7 @@ import {
   CheckCircle2, XCircle, HelpCircle, ExternalLink, Trash2, FileText, Loader2,
 } from 'lucide-react'
 import { complianceApi, productsApi } from '../api'
+import { saveAuditToken } from '../api/client'
 import { useLang, useToast } from '../contexts/AppContext'
 import { PageHeader, SectionCard, StatusBadge, LoadingState, ErrorState, FileDropzone, KeyValueList } from '../components/common'
 import { EvidenceDrawer, type DrawerData } from '../components/evidence/EvidenceDrawer'
@@ -117,6 +118,7 @@ const AuditWorkbench: React.FC<{ auditId: string }> = ({ auditId }) => {
   const { t } = useLang()
   const { push } = useToast()
   const nav = useNavigate()
+  const [searchParams] = useSearchParams()
   const [audit, setAudit] = useState<any>(null)
   const [busy, setBusy] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -153,7 +155,14 @@ const AuditWorkbench: React.FC<{ auditId: string }> = ({ auditId }) => {
     } catch (e: any) { setLoadError(e.message) } finally { setBusy(false) }
   }
 
-  useEffect(() => { load() /* eslint-disable-next-line */ }, [auditId])
+  useEffect(() => {
+    const urlToken = searchParams.get('token')
+    if (urlToken && auditId) {
+      saveAuditToken(auditId, urlToken)
+    }
+    load()
+    /* eslint-disable-next-line */
+  }, [auditId, searchParams])
 
   const uploadFiles = async (files: FileList | File[]) => {
     setUploading(true)
