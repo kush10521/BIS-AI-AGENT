@@ -6,20 +6,42 @@ __pycache__/
 venv/
 env/
 
-# Environment secrets — NEVER push
+# Environment secrets — NEVER commit
 .env
 *.env
+!.env.example
 
 # Model cache (large)
-phase4/.hf_cache/
 .hf_cache/
+ingestion/.hf_cache/
+phase4/.hf_cache/
+.embeddings_cache/
 *.bin
 *.safetensors
 *.ot
 
-# Qdrant / embedding outputs & Large Data files (>100MB)
+# Large generated dumps & embedding outputs (existing curated/raw files stay tracked)
+data/processed/*.jsonl
+data/processed/*.csv
+data/processed/*.parquet
+*.jsonl
+data/curated/QDRANT_READY/*.jsonl
+data/curated/91_PROVENANCE/RECORD_PROVENANCE.csv
 BIS_SIH26107_DATA/QDRANT_READY/*.jsonl
 BIS_SIH26107_DATA/91_PROVENANCE/RECORD_PROVENANCE.csv
+
+# Runtime compliance audit uploads & fixtures
+backend/data/audits/
+backend/data/audits_index.json
+phase6/data/
+tests/compliance/fixtures/
+tests/compliance/PHASE6_VALIDATION.json
+tests/evaluation/LIVE_VALIDATION_REPORT.json
+tests/evaluation/evaluation_report.json
+ingestion/validation/PHASE4_VALIDATION.json
+phase4/validation/PHASE4_VALIDATION.json
+phase5/evaluation/LIVE_VALIDATION_REPORT.json
+phase5/evaluation/evaluation_report.json
 
 # Notebook checkpoints
 .ipynb_checkpoints/
@@ -39,15 +61,10 @@ desktop.ini
 *.tmp
 scratch/
 
-# Supabase validation output (runtime artifacts)
-phase4/validation/PHASE4_VALIDATION.json
-phase5/evaluation/LIVE_VALIDATION_REPORT.json
-phase5/evaluation/evaluation_report.json
-
 # Node / Frontend
 node_modules/
 **/node_modules/
 dist/
 .next/
 build/
-
+*.tsbuildinfo

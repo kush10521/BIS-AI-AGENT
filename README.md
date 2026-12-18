@@ -1,223 +1,229 @@
-# 🇮🇳 BIS Intelligent Assistant
+# BIS Intelligent Assistant
 
-> An AI-powered assistant and compliance agent for Indian Standards and BIS services, built for industries and consumers. Every answer is grounded in official BIS data and cited, and when the evidence is missing it says so instead of guessing.
+> An AI-powered assistant and compliance-readiness agent for Indian Standards and BIS services, built for industries and consumers. Every answer is grounded in official BIS data with source citations; when evidence is missing, it says so instead of guessing.
 
-**Live demo:** https://sih-2026107.vercel.app⁠
+**Live demo:** https://sih-2026107.vercel.app
 
-> ⚠️ Independent project. **Not an official Bureau of Indian Standards (BIS) service.** The "Compliance Readiness Score" is a readiness indicator, not an official BIS compliance score.
+> **Note:** Independent project. **Not an official Bureau of Indian Standards (BIS) service.** The Compliance Readiness Score is a pre-audit readiness indicator, not an official BIS compliance score.
 
 ---
 
-## ✨ Features
+## Features
 
 | Feature | What it does |
 |---|---|
-| 💬 **Ask BIS** | Evidence-cited Q&A on standards, products, QCOs, schemes, testing and labs |
-| 🤖 **AI Agent** | Plans and runs multi-step tasks (find, verify, compare) with live progress and citations |
-| ✅ **Compliance Readiness** | 6-step workflow: create audit → confirm product → upload documents → process → analyze → results. Gives a score, a PASS / GAP / UNKNOWN table, an evidence drawer, remediation steps, re-check and a Markdown report |
-| 📚 **Standards** | Search IS numbers and view overview, QCO, scheme, tests and labs |
-| 📦 **Products** | Product records with linked standards |
-| 🔬 **Labs** | Recognized laboratory directory (state filter) with scope details |
-| 🏅 **Hallmarking** | HUID explainer, official verification links, hallmarking centre directory |
-| 🌐 **Bilingual** | English and हिन्दी (language is sent to the API as `language="hi"`) |
+| **Ask BIS** | Evidence-cited Q&A on standards, products, QCOs, schemes, testing, and labs |
+| **AI Agent** | Plans and runs multi-step tasks (find, verify, compare) with live progress and citations |
+| **Compliance Readiness** | 6-step pre-audit workflow: create audit → confirm product → upload documents → process → analyze → results (PASS / GAP / UNKNOWN table, score, evidence drawer, remediation, re-check, Markdown report) |
+| **Standards** | Search IS numbers and view overview, QCO, scheme, tests, and labs |
+| **Products** | Product records linked to applicable standards |
+| **Labs** | Recognized laboratory directory with state filter and scope details |
+| **Hallmarking** | HUID explainer, verification links, and hallmarking centre directory |
+| **Bilingual** | English and Hindi (`language="hi"`) |
 
-### Design principles
+### Design Principles
 
-- **No fake data:** every list comes from a live backend call, and empty states say so honestly.
-- **Source separation:** `OFFICIAL BIS SOURCE`, `AI-ASSISTED` and `USER EVIDENCE` badges are visually distinct everywhere.
-- **Honest AI:** unknown answers return "Insufficient evidence." and never invented IS numbers, dates, labs or citations.
-- **Works without an LLM:** deterministic mode still answers from the evidence. The LLM only rewords grounded answers.
+- **No fake data:** lists come from live backend calls; empty states report honestly.
+- **Source separation:** `OFFICIAL BIS SOURCE`, `AI-ASSISTED`, and `USER EVIDENCE` badges are visually distinct.
+- **Honest AI:** missing evidence returns `UNKNOWN` / "Insufficient evidence." — never invented IS numbers, dates, labs, or citations.
+- **Deterministic fallback:** works without an LLM key; the optional LLM only rewords grounded evidence.
 
-## 🏗️ Architecture
+---
 
-```
-React + Vite (Vercel)
-        │  /api/*
-        ▼
-FastAPI backend (AWS EC2)
- ├─ Phase 6: Compliance API  → document extraction, requirement matching, scoring, reports
- └─ Phase 5: Chat + LangGraph agent (single orchestrator, 16 tools, guardrails, memory)
-        │
-        ├─ Supabase PostgreSQL → structured authority data (standards, products, labs, QCOs…)
-        └─ Qdrant Cloud        → semantic evidence search (45,523 chunks, BGE-M3 embeddings)
-```
+## Architecture
 
-The frontend holds no secrets and never talks to the database, Qdrant or the LLM directly.
-
-### Tech stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | React 18, TypeScript, Vite, React Router, lucide-react (no UI or state library) |
-| Backend | Python, FastAPI, Uvicorn, Pydantic |
-| Agent | LangGraph, LangChain (OpenAI-compatible LLM, optional) |
-| Embeddings | BGE-M3 (`transformers`, 1024-dim dense vectors) |
-| Databases | Supabase PostgreSQL + Qdrant Cloud (collection `bis_knowledge`) |
-| Documents | PyMuPDF, python-docx, openpyxl, pytesseract (OCR) |
-| Hosting | Vercel (frontend), AWS EC2 (backend) |
-
-### Knowledge base
-
-Built from official BIS sources:
-
-| Dataset | Records |
-|---|---|
-| Indian Standards | 1,760 |
-| Products | 313 |
-| Recognized laboratories | 446 |
-| Hallmarking records | 2,244 |
-| Notifications / gazettes | 1,184 |
-| Tests | 295 |
-| QCOs | 91 |
-| FAQs | 126 |
-| Certification schemes | 25 |
-
-## 📁 Project Structure
-
-```
-BIS-AI-AGENT/
-├── frontend/              # React + TypeScript app (pages, components, i18n, API client)
-├── phase4/                # Supabase schema/loading + Qdrant embedding and retrieval
-├── phase5/                # FastAPI chat API + LangGraph agent (tools, guardrails, memory)
-├── phase6/                # Compliance readiness API, document processing, scoring, tests
-├── BIS_SIH26107_DATA/     # Curated master data, source data and DB-ready files
-├── requirements.txt       # Backend dependencies
-└── *.csv / *.xlsx         # Extracted BIS datasets
+```mermaid
+flowchart LR
+    U[User Browser] -->|HTTPS /api/*| FE["frontend/\nReact + TypeScript + Vite (Vercel)"]
+    FE -->|REST /api/*| API["backend/services/compliance_api/app.py\nFastAPI + Uvicorn (AWS EC2)"]
+    API --> P5["backend/api/\nChat, Agent, Search, Lookup"]
+    API --> P6["backend/services/\nCompliance & /api/fe Routes"]
+    P5 --> LG["backend/agent/\nLangGraph Orchestrator (max 8 steps)"]
+    LG --> TR["backend/tools/\n17 Core + 13 Compliance Tools"]
+    P6 --> DP["backend/services/documents/\nPDF / DOCX / XLSX / TXT + OCR"]
+    TR --> RET["backend/retrieval/\nHybrid Retriever + Reranker"]
+    RET --> PG["Supabase PostgreSQL\nschema: bis (structured authority)"]
+    RET --> QD["Qdrant Cloud\nbis_knowledge (BGE-M3 dense vectors)"]
+    P5 -.optional.-> LLM["OpenAI-compatible LLM"]
 ```
 
-## 🚀 Getting Started
+For the detailed request flow (API → LangGraph nodes → retrieval → reranking → citations & guardrails), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Project Structure
+
+```text
+BIS-AI-AGENT-main/
+├── frontend/                   # React 18 + TypeScript + Vite SPA (vercel.json stays here)
+├── backend/
+│   ├── api/                    # Core FastAPI app & routes (chat, agent, search, lookup, health)
+│   ├── agent/                  # LangGraph orchestrator, planner, executor, memory, guardrails, nodes/
+│   ├── retrieval/              # Hybrid retriever, Supabase/Qdrant facades, reranker, evidence
+│   ├── intelligence/           # Query understanding, intent, entities, response builder
+│   ├── tools/                  # Tool registry & 17 core BIS tools
+│   ├── schemas/                # Core Pydantic schemas
+│   ├── config.py               # Core backend config & .env loader
+│   ├── services/               # Compliance readiness layer & combined FastAPI entrypoint
+│   │   ├── compliance/         # Requirements, matching, decision, scoring, remediation, report
+│   │   ├── compliance_agent/   # Audit pipeline, local audit store, 13 compliance tools
+│   │   ├── compliance_api/     # Combined FastAPI app (app.py), /api/compliance, /api/fe
+│   │   ├── documents/          # PDF/DOCX/XLSX/TXT extraction, OCR fallback, classification
+│   │   ├── compliance_schemas.py
+│   │   └── config.py           # Compliance config (re-exports backend/config.py)
+│   └── data/audits/            # Runtime uploaded audit files (gitignored)
+├── ingestion/
+│   ├── loaders/                # Supabase PostgreSQL & Qdrant Cloud loaders/validators
+│   ├── retrieval_core/         # Base Postgres, Qdrant, and hybrid retrievers
+│   ├── sql/                    # schema.sql, indexes.sql, validation.sql
+│   ├── pipeline_scripts/       # Historical Phase 1–3 data-build scripts (legacy paths noted below)
+│   ├── validation/             # expected_counts.py
+│   ├── config.py               # Ingestion config & DATA_DIR default (data/curated)
+│   └── run_ingestion.py        # One-time DB & vector ingestion orchestrator
+├── data/
+│   ├── curated/                # Curated master, DB-ready, analysis, relationship files
+│   ├── raw/
+│   │   ├── root_exports/       # Extracted BIS CSV/XLSX files
+│   │   └── samples/            # Sample .txt demo upload files
+│   └── processed/              # Placeholder for generated outputs
+├── tests/
+│   ├── evaluation/             # Chat, agent, tool, memory eval suite + test_queries.json
+│   ├── compliance/             # Compliance & document-processing test suite + fixtures builder
+│   └── runners/                # run_phase5.py, run_phase6.py
+├── scripts/                    # live_check.py, live_check2.py (DB/Qdrant connectivity probes)
+├── docs/
+│   ├── ARCHITECTURE.md         # End-to-end request flow and subsystem design
+│   ├── frontend/               # API mapping, button matrix, integration report, frontend README
+│   └── archive_notes/          # Original phase4/5/6 READMEs
+├── archive/
+│   ├── duplicate_data/         # Byte-identical duplicate Excel files (nothing deleted)
+│   ├── phase_requirements/     # Legacy per-phase requirements.txt files
+│   └── misc/                   # Legacy per-phase .gitignore files & build cache
+├── requirements.txt            # Consolidated Python backend dependencies
+├── .env.example                # Environment variable template (names only)
+└── .gitignore                  # Ignores generated dumps, node_modules, venv, .env, caches, logs
+```
+
+---
+
+## Setup & Run Instructions
 
 ### Prerequisites
 
 - Python 3.10+ and Node.js 18+
-- A Supabase PostgreSQL database and a Qdrant Cloud cluster
-- *(Optional)* an OpenAI-compatible API key. Without one the app runs in deterministic mode.
-- *(Optional)* Tesseract OCR for scanned documents
+- Supabase PostgreSQL database and Qdrant Cloud cluster (optional for offline checks)
+- *(Optional)* OpenAI-compatible API key (runs in deterministic mode if unset)
+- *(Optional)* Tesseract OCR binary for scanned PDFs/images
 
-### 1. Clone
+### 1. Environment Variables
 
-```bash
-git clone https://github.com/kush10521/BIS-AI-AGENT.git
-cd BIS-AI-AGENT
-```
+Copy `.env.example` to `.env` (or `ingestion/.env` / `backend/.env`) and fill in values locally. **Never commit `.env` files.**
 
-### 2. Configure environment
+| Variable | Purpose |
+|---|---|
+| `SUPABASE_DATABASE_URL` | PostgreSQL connection string for structured BIS data |
+| `QDRANT_URL` | Qdrant Cloud cluster URL |
+| `QDRANT_API_KEY` | Qdrant API key |
+| `QDRANT_COLLECTION` | Vector collection name (default: `bis_knowledge`) |
+| `QDRANT_LIMIT` | Semantic top-k candidates |
+| `QDRANT_TIMEOUT` | Qdrant request timeout in seconds |
+| `QDRANT_PREFER_GRPC` | Use gRPC for Qdrant (`1` or `0`) |
+| `EMBEDDING_MODEL` | Embedding model name (default: `BAAI/bge-m3`) |
+| `EMBEDDING_DEVICE` | Optional device override (`cpu` / `cuda`) |
+| `EMBEDDING_MAX_SEQ` | Max token length for embeddings |
+| `EMBEDDING_BATCH` | Batch size for encoding |
+| `EMBEDDING_SHARD` | Shard size for cache/upsert |
+| `UPSERT_BATCH` | Points per Qdrant upsert request |
+| `PHASE3_DATA_DIR` | Optional override for `data/curated` |
+| `LLM_API_KEY` / `OPENAI_API_KEY` | Optional LLM API key |
+| `LLM_MODEL` | LLM model name (default: `gpt-4o-mini`) |
+| `LLM_BASE_URL` | OpenAI-compatible API base URL |
+| `LLM_TEMPERATURE` | Sampling temperature |
+| `MEMORY_TURNS` | In-process conversation memory window |
+| `CACHE_TTL` | Lookup cache TTL in seconds |
+| `RERANK_TOP` | Max reranked evidence items returned |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins |
+| `ADMIN_API_KEY` | Optional admin key for compliance routes |
+| `TESSERACT_CMD` | Optional path to Tesseract binary |
+| `VITE_API_BASE_URL` | Frontend env var: backend `/api` base URL in production |
 
-Create `phase4/.env` and `phase5/.env` (never commit them):
-
-```env
-# Databases
-SUPABASE_DATABASE_URL=postgresql://...
-QDRANT_URL=https://your-cluster.qdrant.io
-QDRANT_API_KEY=your_qdrant_key
-
-# LLM (optional)
-LLM_API_KEY=your_key
-LLM_MODEL=gpt-4o-mini
-LLM_BASE_URL=https://api.openai.com/v1
-
-# Production CORS (comma-separated, defaults to * locally)
-CORS_ORIGINS=https://your-app-link.vercel.app
-```
-
-### 3. Load the data (one time)
+### 2. Install Backend Dependencies
 
 ```bash
 pip install -r requirements.txt
-cd phase4
-python run_phase4.py            # schema → load → embed → upsert → validate
-python run_phase4.py --check    # offline sanity check, no credentials needed
 ```
 
-> The first run downloads BGE-M3 (~2.3 GB). Embedding is resumable, so an interrupted run picks up where it stopped.
+### 3. Run the Backend
 
-### 4. Run the backend
+Combined server (Chat + Agent + Compliance + `/api/fe`):
 
 ```bash
-cd phase6
-python -W ignore -m uvicorn compliance_api.app:app --host 127.0.0.1 --port 8002
+cd backend/services
+uvicorn compliance_api.app:app --host 127.0.0.1 --port 8002
 ```
 
-This mounts the Phase 5 chat and agent API plus the Phase 6 compliance API on one port. Verify at `http://127.0.0.1:8002/api/health`.
+Verify: `http://127.0.0.1:8002/api/health`
 
-### 5. Run the frontend
+*(Chat & agent only: `cd backend && uvicorn api.main:app --host 127.0.0.1 --port 8001`)*
+
+### 4. Run the Frontend
 
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5173 (proxies /api → 127.0.0.1:8002)
-npm run build      # production build → dist/
+npm run dev      # http://localhost:5173 (proxies /api -> 127.0.0.1:8002)
+npm run build    # production build -> dist/
 ```
 
-In production, set `VITE_API_BASE_URL` to your backend's `/api` URL.
+---
 
-## 🔌 API Overview
+## Running Ingestion
 
-**Chat, agent and lookup**
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/chat` | Conversational BIS assistance |
-| POST | `/api/agent/run` | Agent workflow (plan, tools, evidence, citations) |
-| POST | `/api/search` | Direct semantic evidence search |
-| GET | `/api/standards/{is_number}` | Standard details |
-| GET | `/api/products/{product_id}` | Product details |
-| GET | `/api/qco/{is_number}` · `/api/schemes/{is_number}` · `/api/tests/{is_number}` · `/api/labs/{is_number}` | Related records |
-| GET | `/api/evidence/{document_id}` | Source document evidence |
-| GET | `/api/health` | Liveness and dependency status |
-
-**Compliance workflow** (`/api/compliance`)
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/audit` | Create an audit |
-| POST | `/audit/{id}/upload` | Upload evidence documents |
-| POST | `/audit/{id}/process` | Extract and classify documents |
-| POST | `/audit/{id}/analyze` | Match requirements and score |
-| GET | `/audit/{id}/result` · `/report` | Results and Markdown report |
-| POST | `/audit/{id}/recheck` | Re-run after fixing gaps |
-| GET | `/audits` | List audits |
-
-**Frontend support** (`/api/fe`): `standards/search`, `products/search`, `labs`, `hallmarking/centres`, `qcos`, `schemes`, `manuals`
-
-## 🧠 How the Agent Works
-
-One LangGraph orchestrator handles every request. The standards, verification, compliance and comparison "specialists" are routing policies inside the same graph, with shared state, memory, tools and guardrails.
-
-```
-understand_query → SIMPLE: quick_lookup → collect_evidence → synthesize → cite → finalize
-                 → AGENT:  create_plan → route → execute_tool (max 8 steps)
-                           → collect_evidence → synthesize → cite → finalize
-```
-
-**Guardrails:** no invented IS numbers, statuses, dates, labs or tests; citations are validated against the evidence set; `UNKNOWN` is forced when evidence is absent; conflicting sources are preserved, never silently resolved.
-
-## ✅ Testing
+Load the curated BIS dataset (`data/curated/`) into Supabase PostgreSQL and Qdrant Cloud:
 
 ```bash
-python phase5/run_phase5.py --check   # offline: graph compile and tool registry
-python phase5/run_phase5.py           # full evaluation suite (12 spec queries)
-cd phase6 && python -m unittest discover tests
+cd ingestion
+python run_ingestion.py                 # full pipeline: schema -> load -> embed -> upsert -> validate
+python run_ingestion.py --skip-supabase # Qdrant only
+python run_ingestion.py --skip-qdrant   # Supabase only
+python run_ingestion.py --smoke-only    # retrieval smoke tests
+python run_ingestion.py --check         # offline check (requires qdrant_chunks.jsonl)
 ```
 
-Database-dependent tests are skipped, not failed, when credentials are missing.
+> The first Qdrant embedding run downloads `BAAI/bge-m3` (~2.3 GB) into `ingestion/.hf_cache` (or `HF_HOME`).
+>
+> **Note on `ingestion/pipeline_scripts/`:** The historical Phase 1–3 build scripts (`p1_*.py`, `p2_*.py`, `p3_*.py`) retain their original sandbox path constants (`/sessions/...`) and are kept for provenance/reference rather than direct local execution.
 
-## ☁️ Deployment
+---
 
-- **Frontend:** connect the `frontend/` folder to Vercel. Pushes to `main` deploy automatically.
-- **Backend:** run Uvicorn on an AWS EC2 instance behind an HTTPS reverse proxy (Caddy or Nginx). Attach an **Elastic IP** so the address doesn't change, and set `CORS_ORIGINS` to your frontend URL.
+## Checks & Tests
 
-## 🗺️ Roadmap
+```bash
+# Offline core backend check (compile, 17 tools, LangGraph compile, query understanding)
+python tests/runners/run_phase5.py --check
 
-- [ ] More Indian languages
-- [ ] Voice input
-- [ ] Persistent agent memory across sessions
+# Full evaluation suite (DB-dependent tests skip if credentials are missing)
+python tests/runners/run_phase5.py
 
-## 📄 License
+# Compliance fixtures & tests
+python tests/compliance/make_fixtures.py
+python tests/compliance/test_documents.py
+python tests/compliance/test_compliance.py
 
-Add a license of your choice, e.g. MIT, in a `LICENSE` file.
+# Live DB/Qdrant connectivity probes (requires .env)
+python scripts/live_check.py
+python scripts/live_check2.py
+```
 
-## 👤 Author
+---
 
-**Kush**
-GitHub: [@kush10521](https://github.com/kush10521)
+## Deployment
+
+- **Frontend (Vercel):** Connect the `frontend/` directory as the Vercel project root (`frontend/vercel.json` stays in `frontend/`). Note: verify the rewrite destination in `frontend/vercel.json` matches your active backend URL.
+- **Backend (AWS EC2):** Run `uvicorn compliance_api.app:app --host 0.0.0.0 --port 8002` from `backend/services/` behind an HTTPS reverse proxy (Caddy/Nginx) and set `CORS_ORIGINS` to your frontend URL.
+
+---
+
+## Author
+
+**Kush** — GitHub: [@kush10521](https://github.com/kush10521)

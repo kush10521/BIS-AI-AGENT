@@ -5,12 +5,14 @@
 # 1. Install dependencies:
 #    pip install -r requirements.txt
 #
-# 2. Start Phase 5 FastAPI Server:
-#    cd phase5
-#    uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+# 2. Start combined FastAPI Server (chat + agent + compliance):
+#    cd backend/services
+#    uvicorn compliance_api.app:app --host 127.0.0.1 --port 8002
+#
+#    (Or chat + agent only: cd backend; uvicorn api.main:app --host 127.0.0.1 --port 8001)
 #
 # 3. Verify Health Endpoint:
-#    http://localhost:8000/api/health
+#    http://127.0.0.1:8002/api/health
 # ------------------------------------------------------------
 
 # Core Utilities & Data Processing
