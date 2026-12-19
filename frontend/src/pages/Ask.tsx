@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { Send, RotateCcw, Bot, ShieldCheck, ExternalLink, MessageSquareText } from 'lucide-react'
+import { Send, RotateCcw, Bot, ShieldCheck, MessageSquareText, Copy, Check } from 'lucide-react'
 import { chatApi } from '../api'
 import { useLang, useToast } from '../contexts/AppContext'
 import { PageHeader, StatusBadge, SourceCard, LoadingState, ErrorState } from '../components/common'
+import { FormattedAnswer } from '../components/common/FormattedAnswer'
 import type { ChatResponse } from '../types/api'
 import type { TKey } from '../i18n'
 
@@ -16,6 +17,20 @@ const EXAMPLES: { q: string; key: TKey }[] = [
   { q: 'Which laboratory can test it?', key: 'ex4' },
 ]
 
+const uniqueLabels = (items: any[], fmt: (x: any) => string): string[] => {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const x of items) {
+    const label = fmt(x).replace(/\s+/g, ' ').trim()
+    if (!label) continue
+    const key = label.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(label)
+  }
+  return out
+}
+
 const Ask: React.FC = () => {
   const { t, lang } = useLang()
   const { push } = useToast()
@@ -24,6 +39,7 @@ const Ask: React.FC = () => {
   const [messages, setMessages] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
   const [convId] = useState(() => `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`)
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -39,6 +55,17 @@ const Ask: React.FC = () => {
     } catch (e: any) {
       setMessages((m) => { const copy = [...m]; copy[copy.length - 1] = { role: 'assistant', error: e.message } ; return copy })
     } finally { setBusy(false) }
+  }
+
+  const copyAnswer = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedIdx(idx)
+      push('success', 'Answer copied')
+      setTimeout(() => setCopiedIdx((cur) => (cur === idx ? null : cur)), 1800)
+    } catch {
+      push('error', 'Copy failed')
+    }
   }
 
   /* prefill from home omnibar */
@@ -66,7 +93,7 @@ const Ask: React.FC = () => {
           <div className="muted" style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 10 }}>
             {t('examples')}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+          <div className="ask-ex-grid">
             {EXAMPLES.map((ex) => (
               <button key={ex.q} className="btn btn-secondary" style={{ justifyContent: 'flex-start', textAlign: 'left' }}
                 onClick={() => send(ex.q)}>
@@ -98,31 +125,54 @@ const Ask: React.FC = () => {
                   <StatusBadge kind="ai" />
                   {m.data?.agent?.used && <span className="muted small">· agent steps: {m.data.agent.steps}</span>}
                 </div>
-                {m.data && <span className="muted" style={{ fontSize: '0.75rem' }}>{t('confidenceLabel')}: {Math.round((m.data.confidence || 0) * 100)}%</span>}
+                {m.data && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span className="muted" style={{ fontSize: '0.75rem' }}>{t('confidenceLabel')}: {Math.round((m.data.confidence || 0) * 100)}%</span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ padding: '3px 7px' }}
+                      onClick={() => copyAnswer(m.data!.answer, i)}
+                      aria-label="Copy answer"
+                    >
+                      {copiedIdx === i ? <Check size={13} style={{ color: 'var(--status-pass)' }} /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                )}
               </div>
               <div className="card-body">
                 {m.error && <ErrorState message={m.error} onRetry={() => send(messages[i - 1].text || '')} />}
                 {!m.data && !m.error && <LoadingState label={t('searching')} />}
                 {m.data && (
                   <>
-                    <p style={{ whiteSpace: 'pre-wrap', fontSize: '0.875rem', lineHeight: 1.6 }}>{m.data.answer}</p>
+                    <FormattedAnswer text={m.data.answer} />
 
-                    {(m.data.related?.products?.length > 0 || m.data.entities?.is_number) && (
-                      <div style={{ marginTop: 14 }}>
+                    {(m.data.related?.qcos?.length > 0 || m.data.related?.schemes?.length > 0 || m.data.entities?.is_number) && (
+                      <div className="meta-pills">
                         {isNumber && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                            <span className="muted small">{t('applicableStandard')}:</span>
-                            <span className="mono" style={{ fontWeight: 600, color: 'var(--primary-navy)' }}>IS {isNumber}</span>
+                          <div className="meta-row">
+                            <span className="meta-row-label">{t('applicableStandard')}</span>
+                            <span className="badge badge-official mono">IS {isNumber}</span>
                           </div>
                         )}
                         {m.data.related?.qcos?.length > 0 && (
-                          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 4 }}>
-                            <strong>QCO:</strong> {m.data.related.qcos.map((q: any) => `${q.qco_number || ''} ${q.qco_name || ''}`).filter(Boolean).join('; ')}
+                          <div className="meta-row">
+                            <span className="meta-row-label">QCO</span>
+                            <div className="chip-list">
+                              {uniqueLabels(m.data.related.qcos, (q: any) => `${q.qco_number || ''} ${q.qco_name || ''}`).slice(0, 6).map((label, j) => (
+                                <span key={j} className="chip">{label}</span>
+                              ))}
+                            </div>
                           </div>
                         )}
                         {m.data.related?.schemes?.length > 0 && (
-                          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-                            <strong>Scheme:</strong> {m.data.related.schemes.map((s: any) => `${s.scheme_code || ''} ${s.scheme_name || ''}`).filter(Boolean).join('; ')}
+                          <div className="meta-row">
+                            <span className="meta-row-label">Scheme</span>
+                            <div className="chip-list">
+                              {uniqueLabels(m.data.related.schemes, (s: any) => `${s.scheme_code || ''} ${s.scheme_name || ''}`).slice(0, 6).map((label, j) => (
+                                <span key={j} className="chip">{label}</span>
+                              ))}
+                            </div>
                           </div>
                         )}
                       </div>

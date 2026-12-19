@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { Bot, Play, CheckCircle2, Loader2, ShieldCheck, Package, Award, FlaskConical, ListChecks, FileText, GitCompareArrows, BookMarked } from 'lucide-react'
+import { Bot, Play, CheckCircle2, Loader2, ShieldCheck, Package, Award, FlaskConical, ListChecks, FileText, GitCompareArrows, BookMarked, Copy } from 'lucide-react'
 import { agentApi } from '../api'
 import { useLang, useToast } from '../contexts/AppContext'
 import { PageHeader, StatusBadge, SourceCard, ErrorState } from '../components/common'
+import { FormattedAnswer } from '../components/common/FormattedAnswer'
 import type { AgentRunResponse } from '../types/api'
 import type { TKey } from '../i18n'
 
@@ -121,13 +122,31 @@ const Agent: React.FC = () => {
                 <h3 style={{ fontSize: '1rem' }}>{t('taskCompleted')}</h3>
                 <StatusBadge kind="ai" label="AI-ASSISTED" />
               </div>
-              <span className="muted" style={{ fontSize: '0.75rem' }}>
-                {result.tools_used?.length || 0} steps · {Math.round((result.confidence || 0) * 100)}% {t('confidenceLabel').toLowerCase()}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span className="muted" style={{ fontSize: '0.75rem' }}>
+                  {result.tools_used?.length || 0} steps · {Math.round((result.confidence || 0) * 100)}% {t('confidenceLabel').toLowerCase()}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ padding: '3px 7px' }}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(result.answer)
+                      push('success', 'Summary copied')
+                    } catch {
+                      push('error', 'Copy failed')
+                    }
+                  }}
+                  aria-label="Copy summary"
+                >
+                  <Copy size={13} />
+                </button>
+              </div>
             </div>
             <div className="card-body">
               <div className="muted" style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 6 }}>{t('summary')}</div>
-              <p style={{ whiteSpace: 'pre-wrap', fontSize: '0.875rem', lineHeight: 1.6 }}>{result.answer}</p>
+              <FormattedAnswer text={result.answer} />
 
               <div className="link-row" style={{ marginTop: 16 }}>
                 {isNumber && (
@@ -135,7 +154,7 @@ const Agent: React.FC = () => {
                     <button className="btn btn-secondary btn-sm" onClick={() => nav(`/standards/${isNumber}`)}>
                       <ShieldCheck size={13} /> {t('viewStandard')}
                     </button>
-                    <button className="btn btn-secondary btn-sm" onClick={() => nav(`/compliance?product=office%20work%20chairs`)}>
+                    <button className="btn btn-secondary btn-sm" onClick={() => nav(`/compliance?product=${encodeURIComponent(task)}`)}>
                       {t('startCompliance')}
                     </button>
                   </>
@@ -150,7 +169,7 @@ const Agent: React.FC = () => {
           {result.citations?.length > 0 && (
             <div className="bis-card" style={{ padding: 20 }}>
               <div className="muted" style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 10 }}>{t('sources')}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+              <div className="agent-cite-grid">
                 {result.citations.slice(0, 6).map((c, i) => (
                   <SourceCard key={i} title={c.title || c.document_id} clause={c.clause} page={c.page} url={c.source_url} />
                 ))}

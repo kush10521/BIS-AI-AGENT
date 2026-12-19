@@ -117,7 +117,7 @@ const Home: React.FC = () => {
       <section style={{ marginTop: 40 }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 14 }}>{t('whatWeProvide')}</h2>
         <div className="bis-card" style={{ padding: 20 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px 28px' }}>
+          <div className="prov-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px 28px' }}>
             {provides.map(([label, Icon]) => (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                 <Icon size={15} strokeWidth={1.9} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
