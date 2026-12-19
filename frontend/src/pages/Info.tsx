@@ -19,7 +19,7 @@ export const Resources: React.FC = () => {
     <div className="fade-in">
       <PageHeader crumb="PREFERENCES" title={t('resources')} sub="Official BIS resources and portals. Transactions happen on the official portals." />
       <SectionCard>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
           {links.map((l) => (
             <a key={l.url} className="bis-card hoverable" href={l.url} target="_blank" rel="noreferrer"
               style={{ padding: 16, textDecoration: 'none', display: 'flex', gap: 12, alignItems: 'flex-start' }}>

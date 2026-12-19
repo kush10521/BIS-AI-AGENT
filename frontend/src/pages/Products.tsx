@@ -7,7 +7,7 @@ import { PageHeader, LoadingState, NoResultsState, ErrorState, EmptyState, Secti
 import type { ProductRow } from '../types/api'
 
 const Products: React.FC = () => {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<ProductRow[] | null>(null)
@@ -35,7 +35,7 @@ const Products: React.FC = () => {
         {error && <ErrorState message={error} onRetry={search} />}
         {rows && rows.length === 0 && <NoResultsState message={t('noResults')} />}
         {rows && rows.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
             {rows.map((p) => (
               <div key={p.product_id} className="bis-card hoverable" style={{ padding: 18, cursor: 'pointer' }}
                 onClick={() => nav(`/products/${encodeURIComponent(p.product_id)}`)}>
@@ -52,7 +52,7 @@ const Products: React.FC = () => {
           </div>
         )}
         {!busy && !error && !rows && (
-          <EmptyState title={t('productsTitle')} message="Search product records — e.g. 'office work chairs', 'pressure cookers', 'cement'." />
+          <EmptyState title={t('productsTitle')} message={lang === 'hi' ? "उत्पाद रिकॉर्ड खोजें — जैसे 'electric kettle', 'pressure cooker', 'cement'।" : "Search product records — e.g. 'electric kettle', 'pressure cooker', 'cement', 'work chairs'."} />
         )}
       </div>
     </div>
@@ -89,7 +89,7 @@ export const ProductDetail: React.FC = () => {
           </button>
         } />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
         <SectionCard title={t('overview')}>
           <KeyValueList items={[
             ['Product ID', <span className="mono">{p.product_id}</span>],

@@ -39,7 +39,7 @@ const Standards: React.FC = () => {
         {error && <ErrorState message={error} onRetry={() => search()} />}
         {rows && rows.length === 0 && <NoResultsState message={t('noResults')} />}
         {rows && rows.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
             {rows.map((s) => {
               const num = s.canonical_is_number || s.display_is_number || ''
               const digits = String(num).replace(/\D/g, '') || String(s.is_id || '')

@@ -57,6 +57,11 @@ const Home: React.FC = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: 'clamp(0.875rem, 2vw, 1rem)', maxWidth: 620, margin: '0 auto', lineHeight: 1.55 }}>
           {t('heroSub')}
         </p>
+        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+          <span className="badge badge-unknown" style={{ fontSize: '0.68rem', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
+            Independent AI assistant · Not an official BIS portal
+          </span>
+        </div>
 
         {/* Omnibar */}
         <form className="omnibar" style={{ marginTop: 24, textAlign: 'left' }} onSubmit={submit}>

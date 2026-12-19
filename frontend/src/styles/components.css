@@ -216,6 +216,7 @@
 /* ---------- responsive grids ---------- */
 .ask-ex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .agent-cite-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.agent-tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 
 @media (max-width: 768px) {
   .main-content { padding: 16px 14px 32px; }
@@ -224,7 +225,7 @@
   .answer-row { grid-template-columns: 1fr; gap: 4px; }
 }
 @media (max-width: 640px) {
-  .ask-ex-grid, .agent-cite-grid, .prov-grid { grid-template-columns: 1fr !important; }
+  .ask-ex-grid, .agent-cite-grid, .agent-tpl-grid, .prov-grid { grid-template-columns: 1fr !important; }
   .omnibar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
   .omnibar-input-row { width: 100%; padding-bottom: 8px; border-bottom: 1px solid var(--border-default); }
   .omnibar input { font-size: 0.9375rem; }

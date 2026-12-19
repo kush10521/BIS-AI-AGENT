@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { Send, RotateCcw, Bot, ShieldCheck, MessageSquareText, Copy, Check } from 'lucide-react'
+import { Send, RotateCcw, Bot, ShieldCheck, MessageSquareText, Copy, Check, Square } from 'lucide-react'
 import { chatApi } from '../api'
 import { useLang, useToast } from '../contexts/AppContext'
 import { PageHeader, StatusBadge, SourceCard, LoadingState, ErrorState } from '../components/common'
@@ -12,10 +12,24 @@ interface Msg { role: 'user' | 'assistant'; text?: string; data?: ChatResponse; 
 
 const EXAMPLES: { q: string; key: TKey }[] = [
   { q: 'What is IS 17631:2022?', key: 'ex1' },
-  { q: 'Does my office chair require BIS certification?', key: 'ex2' },
-  { q: 'What QCO applies to office work chairs?', key: 'ex3' },
-  { q: 'Which laboratory can test it?', key: 'ex4' },
+  { q: 'Does an electric kettle require BIS certification?', key: 'ex2' },
+  { q: 'What QCO applies to pressure cookers?', key: 'ex3' },
+  { q: 'Which BIS laboratories can test helmets or toys?', key: 'ex4' },
 ]
+
+const STORAGE_MSGS_KEY = 'bis_ask_messages_v1'
+const STORAGE_CID_KEY = 'bis_ask_conv_id_v1'
+
+const loadSavedMessages = (): Msg[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_MSGS_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.slice(-30).filter((x) => x && (x.data || x.text || x.error)) : []
+  } catch {
+    return []
+  }
+}
 
 const uniqueLabels = (items: any[], fmt: (x: any) => string): string[] => {
   const seen = new Set<string>()
@@ -36,25 +50,68 @@ const Ask: React.FC = () => {
   const { push } = useToast()
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const [messages, setMessages] = useState<Msg[]>([])
+  const [messages, setMessages] = useState<Msg[]>(() => loadSavedMessages())
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
-  const [convId] = useState(() => `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`)
+  const [convId, setConvId] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_CID_KEY)
+    if (saved) return saved
+    const fresh = `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+    localStorage.setItem(STORAGE_CID_KEY, fresh)
+    return fresh
+  })
+  const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    try {
+      const done = messages.filter((m) => m.role === 'user' || m.data || m.error).slice(-30)
+      localStorage.setItem(STORAGE_MSGS_KEY, JSON.stringify(done))
+    } catch { /* ignore quota errors */ }
+  }, [messages])
+
+  useEffect(() => {
+    if (!busy) { setElapsed(0); return }
+    const start = Date.now()
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => clearInterval(id)
+  }, [busy])
+
+  useEffect(() => () => { abortRef.current?.abort() }, [])
+
+  const cancel = () => {
+    abortRef.current?.abort()
+    abortRef.current = null
+  }
+
+  const resetChat = () => {
+    cancel()
+    setMessages([])
+    localStorage.removeItem(STORAGE_MSGS_KEY)
+    const fresh = `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+    localStorage.setItem(STORAGE_CID_KEY, fresh)
+    setConvId(fresh)
+  }
 
   const send = async (text: string) => {
     const q = text.trim()
     if (!q || busy) return
     setInput('')
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
     setMessages((m) => [...m, { role: 'user', text: q }, { role: 'assistant' }])
     setBusy(true)
     try {
-      const res = await chatApi.send(q, convId, lang)
+      const res = await chatApi.send(q, convId, lang, ctrl.signal)
       setMessages((m) => { const copy = [...m]; copy[copy.length - 1] = { role: 'assistant', data: res }; return copy })
     } catch (e: any) {
       setMessages((m) => { const copy = [...m]; copy[copy.length - 1] = { role: 'assistant', error: e.message } ; return copy })
-    } finally { setBusy(false) }
+    } finally {
+      abortRef.current = null
+      setBusy(false)
+    }
   }
 
   const copyAnswer = async (text: string, idx: number) => {
@@ -83,7 +140,7 @@ const Ask: React.FC = () => {
   return (
     <div className="fade-in">
       <PageHeader crumb="ASK BIS" title={t('askTitle')} sub={t('askSub')} actions={
-        <button className="btn btn-secondary btn-sm" onClick={() => { setMessages([]) }}>
+        <button className="btn btn-secondary btn-sm" onClick={resetChat}>
           <RotateCcw size={14} /> {t('newChat')}
         </button>
       } />
@@ -142,7 +199,19 @@ const Ask: React.FC = () => {
               </div>
               <div className="card-body">
                 {m.error && <ErrorState message={m.error} onRetry={() => send(messages[i - 1].text || '')} />}
-                {!m.data && !m.error && <LoadingState label={t('searching')} />}
+                {!m.data && !m.error && (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                    <LoadingState label={elapsed > 0 ? `${t('searching')} (${elapsed}s)` : t('searching')} />
+                    {elapsed >= 5 && (
+                      <div className="muted" style={{ fontSize: '0.75rem', textAlign: 'center' }}>
+                        {lang === 'hi' ? 'पहली खोज में थोड़ा अधिक समय लग सकता है।' : 'First search after restart can take longer while models warm up.'}
+                      </div>
+                    )}
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={cancel}>
+                      <Square size={12} /> {lang === 'hi' ? 'रोकें' : 'Cancel'}
+                    </button>
+                  </div>
+                )}
                 {m.data && (
                   <>
                     <FormattedAnswer text={m.data.answer} />

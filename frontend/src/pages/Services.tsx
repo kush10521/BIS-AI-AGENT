@@ -66,7 +66,7 @@ const Services: React.FC = () => {
       <PageHeader crumb="CORE WORKSPACES" title={t('servicesTitle')} sub={t('servicesSub')} />
       {groups.map((g) => (
         <SectionCard key={g.label} title={g.label} style={{ marginBottom: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
             {g.items.map((s) => {
               const Icon = iconFor(s)
               return (

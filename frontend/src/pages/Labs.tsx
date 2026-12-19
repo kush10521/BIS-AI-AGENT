@@ -111,7 +111,7 @@ export const LabDetail: React.FC = () => {
       <PageHeader crumb={t('labsTitle')} title={lab.lab_name || labId}
         sub={[lab.lab_type, lab.city, lab.state].filter(Boolean).join(' · ')}
         actions={lab.scope_url ? <a className="btn btn-secondary" href={lab.scope_url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> {t('officialSource')}</a> : undefined} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
         <SectionCard title={t('contact')}>
           <KeyValueList items={[
             ['Laboratory ID', <span className="mono">{lab.lab_id}</span>],

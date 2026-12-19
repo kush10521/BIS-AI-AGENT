@@ -55,7 +55,14 @@ export function getSavedAuditIds(): string[] {
 
 async function request<T>(path: string, init?: RequestInit, timeoutMs = 120000): Promise<T> {
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  const externalSignal = init?.signal
+  let timedOut = false
+  const onExternalAbort = () => ctrl.abort()
+  if (externalSignal) {
+    if (externalSignal.aborted) ctrl.abort()
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true })
+  }
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort() }, timeoutMs)
 
   const auditMatch = path.match(/\/compliance\/audit\/([a-zA-Z0-9\-]+)/)
   const auditToken = auditMatch ? getAuditToken(auditMatch[1]) : null
@@ -85,17 +92,20 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = 120000):
     }
     return (await res.json()) as T
   } catch (e: any) {
-    if (e.name === 'AbortError') throw new ApiError('The request timed out. Please try again.', 0)
+    if (e.name === 'AbortError') {
+      throw new ApiError(timedOut ? 'The request timed out. Please try again.' : 'Search cancelled.', 0)
+    }
     if (e instanceof ApiError) throw e
     throw new ApiError('BIS Assistant service is temporarily unavailable.', 0)
   } finally {
     clearTimeout(timer)
+    if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort)
   }
 }
 
 export const get = <T>(path: string, timeoutMs?: number) => request<T>(path, { method: 'GET' }, timeoutMs)
-export const post = <T>(path: string, body?: any, timeoutMs?: number) =>
-  request<T>(path, { method: 'POST', body: body !== undefined ? JSON.stringify(body) : undefined }, timeoutMs)
+export const post = <T>(path: string, body?: any, timeoutMs?: number, signal?: AbortSignal) =>
+  request<T>(path, { method: 'POST', body: body !== undefined ? JSON.stringify(body) : undefined, signal }, timeoutMs)
 export const postForm = <T>(path: string, form: FormData, timeoutMs?: number) =>
   request<T>(path, { method: 'POST', body: form }, timeoutMs)
 

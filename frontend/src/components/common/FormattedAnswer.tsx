@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { useLang } from '../../contexts/AppContext'
 
 const SECTION_LABELS = [
   'Applicable Indian Standard',
@@ -10,6 +11,17 @@ const SECTION_LABELS = [
   'Recognized laboratories',
   'Supporting evidence',
 ]
+
+const HI_LABELS: Record<string, string> = {
+  'Applicable Indian Standard': 'लागू भारतीय मानक',
+  'Products': 'उत्पाद',
+  'Quality Control Orders': 'गुणवत्ता नियंत्रण आदेश (QCO)',
+  'Certification schemes': 'प्रमाणन योजनाएँ',
+  'Product Manual': 'उत्पाद मैनुअल',
+  'Required tests': 'आवश्यक परीक्षण',
+  'Recognized laboratories': 'मान्यता प्राप्त प्रयोगशालाएँ',
+  'Supporting evidence': 'सहायक प्रमाण',
+}
 
 const SECTION_RE = new RegExp(
   `(?=(?:${SECTION_LABELS.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:\\s*\\([^)]*\\))?:)`,
@@ -58,6 +70,7 @@ function dedupeItems(raw: string): string[] {
 const CHIP_SECTIONS = new Set(['Products', 'Required tests', 'Certification schemes'])
 
 export const FormattedAnswer: React.FC<{ text: string }> = ({ text }) => {
+  const { lang } = useLang()
   const sections = useMemo(() => parseAnswer(text), [text])
 
   if (!sections) {
@@ -82,7 +95,7 @@ export const FormattedAnswer: React.FC<{ text: string }> = ({ text }) => {
         return (
           <div key={idx} className={`answer-row${isHighlight ? ' answer-row-highlight' : ''}`}>
             <div className="answer-label">
-              {sec.label}
+              {lang === 'hi' ? (HI_LABELS[sec.label] || sec.label) : sec.label}
               {sec.meta && <span className="answer-meta"> {sec.meta}</span>}
             </div>
             <div className="answer-value">

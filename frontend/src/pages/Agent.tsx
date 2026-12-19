@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { Bot, Play, CheckCircle2, Loader2, ShieldCheck, Package, Award, FlaskConical, ListChecks, FileText, GitCompareArrows, BookMarked, Copy } from 'lucide-react'
+import { Bot, Play, CheckCircle2, Loader2, ShieldCheck, Package, Award, FlaskConical, ListChecks, FileText, GitCompareArrows, BookMarked, Copy, Square } from 'lucide-react'
 import { agentApi } from '../api'
 import { useLang, useToast } from '../contexts/AppContext'
 import { PageHeader, StatusBadge, SourceCard, ErrorState } from '../components/common'
@@ -9,15 +9,16 @@ import type { AgentRunResponse } from '../types/api'
 import type { TKey } from '../i18n'
 
 /* friendly progress labels — no internal terminology shown to users */
-const PHASES = ['Understanding request', 'Resolving product', 'Finding standard', 'Checking QCO', 'Checking scheme', 'Finding requirements', 'Preparing answer']
+const PHASES_EN = ['Understanding request', 'Resolving product', 'Finding standard', 'Checking QCO', 'Checking scheme', 'Finding requirements', 'Preparing answer']
+const PHASES_HI = ['अनुरोध समझना', 'उत्पाद पहचानना', 'मानक खोजना', 'क्यूसीओ जाँचना', 'योजना जाँचना', 'आवश्यकताएँ खोजना', 'उत्तर तैयार करना']
 
 const TEMPLATES: { key: TKey; icon: React.ElementType; prompt: string }[] = [
   { key: 'tplResearch', icon: BookMarked, prompt: 'Research the standard IS 17631: title, scope, status, applicable products and QCO.' },
-  { key: 'tplProduct', icon: Package, prompt: 'Check the BIS requirements for my office work chairs: applicable standard, QCO and scheme.' },
-  { key: 'tplCertPath', icon: Award, prompt: 'Find the certification path for office work chairs: standard, QCO, scheme and what is mandatory.' },
-  { key: 'tplFindLabs', icon: FlaskConical, prompt: 'Find BIS-recognized laboratories that can test office work chairs as per IS 17631.' },
-  { key: 'tplChecklist', icon: ListChecks, prompt: 'Prepare a compliance checklist for office work chairs under IS 17631 with tests and documents needed.' },
-  { key: 'tplDocs', icon: FileText, prompt: 'Analyze which documents I need for BIS certification of office work chairs.' },
+  { key: 'tplProduct', icon: Package, prompt: 'Check the BIS requirements for electric kettles: applicable standard, QCO and scheme.' },
+  { key: 'tplCertPath', icon: Award, prompt: 'Find the certification path for pressure cookers: standard, QCO, scheme and what is mandatory.' },
+  { key: 'tplFindLabs', icon: FlaskConical, prompt: 'Find BIS-recognized laboratories that can test toys or helmets.' },
+  { key: 'tplChecklist', icon: ListChecks, prompt: 'Prepare a compliance checklist for cement under BIS standards with tests and documents needed.' },
+  { key: 'tplDocs', icon: FileText, prompt: 'Analyze which documents I need for BIS ISI Mark certification.' },
   { key: 'tplCompare', icon: GitCompareArrows, prompt: 'Compare IS 17631 and IS 2347: scope, products and requirements.' },
 ]
 
@@ -29,24 +30,47 @@ const Agent: React.FC = () => {
   const [task, setTask] = useState('')
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState(0)
+  const [elapsed, setElapsed] = useState(0)
   const [result, setResult] = useState<AgentRunResponse | null>(null)
   const [error, setError] = useState('')
   const [convId] = useState(() => `agent-${Date.now().toString(36)}`)
+  const abortRef = useRef<AbortController | null>(null)
+  const phases = lang === 'hi' ? PHASES_HI : PHASES_EN
+
+  useEffect(() => () => { abortRef.current?.abort() }, [])
+
+  useEffect(() => {
+    if (!busy) { setElapsed(0); return }
+    const start = Date.now()
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => clearInterval(id)
+  }, [busy])
+
+  const cancel = () => {
+    abortRef.current?.abort()
+    abortRef.current = null
+  }
 
   const run = async (text: string) => {
     const q = text.trim()
     if (!q || busy) return
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
     setBusy(true); setError(''); setResult(null); setPhase(0)
-    const timer = setInterval(() => setPhase((p) => Math.min(p + 1, PHASES.length - 1)), 2600)
+    const timer = setInterval(() => setPhase((p) => Math.min(p + 1, phases.length - 1)), 2600)
     try {
-      const res = await agentApi.run(q, convId, lang)
+      const res = await agentApi.run(q, convId, lang, ctrl.signal)
       setResult(res)
       if (res.status && res.status !== 'COMPLETED' && res.status !== 'UNKNOWN') {
         push('warning', `Task finished with status: ${res.status}`)
       }
     } catch (e: any) {
       setError(e.message || t('tryAgain'))
-    } finally { clearInterval(timer); setBusy(false) }
+    } finally {
+      clearInterval(timer)
+      abortRef.current = null
+      setBusy(false)
+    }
   }
 
   useEffect(() => { const q = params.get('q'); if (q) run(q) /* eslint-disable-next-line */ }, [])
@@ -78,7 +102,7 @@ const Agent: React.FC = () => {
         <div className="muted" style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 10 }}>
           {t('agentTemplates')}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+        <div className="agent-tpl-grid">
           {TEMPLATES.map((tpl) => (
             <button key={tpl.key} className="btn btn-secondary" style={{ justifyContent: 'flex-start', textAlign: 'left' }}
               disabled={busy} onClick={() => { setTask(tpl.prompt); run(tpl.prompt) }}>
@@ -92,11 +116,18 @@ const Agent: React.FC = () => {
       {/* progress */}
       {busy && (
         <div className="bis-card card-accent-agent" style={{ padding: 20, marginTop: 14 }} aria-live="polite">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <Loader2 size={15} style={{ animation: 'spin 0.8s linear infinite', color: 'var(--accent-cyan)' }} />
-            <strong className="small" style={{ color: 'var(--aiagent-text)' }}>{t('agentWorking')}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Loader2 size={15} style={{ animation: 'spin 0.8s linear infinite', color: 'var(--accent-cyan)' }} />
+              <strong className="small" style={{ color: 'var(--aiagent-text)' }}>
+                {t('agentWorking')}{elapsed > 0 ? ` (${elapsed}s)` : ''}
+              </strong>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={cancel}>
+              <Square size={12} /> {lang === 'hi' ? 'रोकें' : 'Cancel'}
+            </button>
           </div>
-          {PHASES.map((p, i) => (
+          {phases.map((p, i) => (
             <div key={p} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', opacity: i <= phase ? 1 : 0.4 }}>
               {i < phase
                 ? <CheckCircle2 size={14} style={{ color: 'var(--status-pass)' }} />

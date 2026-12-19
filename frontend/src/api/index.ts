@@ -17,14 +17,14 @@ import type {
 
 /* ---- chat (Ask BIS) ---- */
 export const chatApi = {
-  send: (message: string, conversationId: string, language: string) =>
-    post<ChatResponse>('/chat', { message, conversation_id: conversationId, language }, 300000),
+  send: (message: string, conversationId: string, language: string, signal?: AbortSignal) =>
+    post<ChatResponse>('/chat', { message, conversation_id: conversationId, language }, 300000, signal),
 }
 
 /* ---- agent ---- */
 export const agentApi = {
-  run: (message: string, conversationId: string, language: string) =>
-    post<AgentRunResponse>('/agent/run', { message, conversation_id: conversationId, language }, 300000),
+  run: (message: string, conversationId: string, language: string, signal?: AbortSignal) =>
+    post<AgentRunResponse>('/agent/run', { message, conversation_id: conversationId, language }, 300000, signal),
 }
 
 /* ---- health ---- */

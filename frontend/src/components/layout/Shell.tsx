@@ -48,8 +48,9 @@ export const Navbar: React.FC<{ onMenu: () => void }> = ({ onMenu }) => {
         </Link>
         <div style={{ flex: 1, minWidth: 4 }} />
         <span className="nav-health-dot" title={up ? 'All services connected' : 'Service degraded'}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', flexShrink: 0, color: up ? 'var(--status-pass)' : 'var(--status-gap)' }}>
-          <span style={{ width: 8, height: 8, borderRadius: 9999, background: 'currentColor', boxShadow: '0 0 0 3px rgba(21,128,61,0.12)' }} />
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', fontWeight: 600, flexShrink: 0, color: up ? 'var(--status-pass)' : 'var(--status-gap)' }}>
+          <span style={{ width: 8, height: 8, borderRadius: 9999, background: 'currentColor', boxShadow: up ? '0 0 0 3px rgba(21,128,61,0.14)' : '0 0 0 3px rgba(180,83,9,0.14)' }} />
+          <span className="nav-health-label">{up ? 'Live' : 'Degraded'}</span>
         </span>
         <div className="omnibar-mode nav-lang" role="group" aria-label="Language">
           <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
@@ -92,10 +93,8 @@ const GROUPS: { label: TKey; items: { to: string; label: TKey; icon: React.Eleme
   },
 ]
 
-export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onMobileClose: () => void }> = ({ collapsed, onToggle, mobileOpen, onMobileClose }) => {
-  const { t } = useLang()
-  const loc = useLocation()
-  const [hidden, setHidden] = useState(true)
+export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onMobileClose: () => void }> = ({ mobileOpen, onMobileClose }) => {
+  const { t, lang } = useLang()
 
   const Inner = (
     <nav aria-label="Main" style={{
@@ -133,7 +132,7 @@ export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void; mobil
       <div style={{ flex: 1 }} />
       <div className="muted" style={{ fontSize: '0.6875rem', padding: '0 10px', display: 'flex', alignItems: 'center', gap: 8, borderTop: '1px solid var(--border-default)', paddingTop: 12 }}>
         <Award size={15} strokeWidth={1.8} style={{ color: 'var(--primary-navy)', flexShrink: 0 }} />
-        <span>{t('officialBisWebsite') !== 'Official BIS Website' ? '' : 'Standards under the BIS Act, 2016'}</span>
+        <span>{lang === 'hi' ? 'बीआईएस अधिनियम, 2016 के अंतर्गत मानक' : 'Standards under the BIS Act, 2016'}</span>
       </div>
     </nav>
   )
@@ -159,7 +158,6 @@ export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void; mobil
           <style>{`@keyframes slideInM { from { transform: translateX(-60px); opacity: 0.4; } }`}</style>
         </>
       )}
-      <button hidden={hidden} />
     </>
   )
 }
@@ -205,8 +203,8 @@ export const Footer: React.FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
           <p className="muted" style={{ fontSize: '0.75rem', maxWidth: 640 }}>{t('footerDisclaimer')}</p>
           <div style={{ display: 'flex', gap: 14, fontSize: '0.75rem' }}>
-            <a href="https://www.bis.gov.in" target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)' }}>{t('privacy')}</a>
-            <a href="https://www.bis.gov.in" target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)' }}>{t('terms')}</a>
+            <Link to="/about" style={{ color: 'var(--text-muted)' }}>{t('privacy')}</Link>
+            <Link to="/about" style={{ color: 'var(--text-muted)' }}>{t('terms')}</Link>
           </div>
         </div>
       </div>
@@ -286,6 +284,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           .nav-logo svg { width: 32px !important; height: 35px !important; }
           .nav-title { font-size: 0.85rem !important; }
           .nav-tagline { display: none !important; }
+          .nav-health-label { display: none !important; }
           .nav-lang button { padding: 4px 8px !important; font-size: 0.7rem !important; }
           .app-footer { padding-bottom: 68px !important; }
         }

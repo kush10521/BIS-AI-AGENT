@@ -260,7 +260,7 @@ const AuditWorkbench: React.FC<{ auditId: string }> = ({ auditId }) => {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
         {/* resolved product / standard */}
         <SectionCard title={t('stepConfirm')} accent="official"
           badge={isNumber ? <StatusBadge kind="official" label={`IS ${isNumber}`} /> : <StatusBadge kind="unknown" label="UNRESOLVED" />}>

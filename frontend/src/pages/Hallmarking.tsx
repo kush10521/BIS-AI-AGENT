@@ -35,7 +35,7 @@ const Hallmarking: React.FC = () => {
       <PageHeader crumb="BIS INFORMATION" title={t('hmTitle')} sub={t('hmSub')} />
 
       {/* overview cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 14, marginBottom: 16 }}>
         <SectionCard title={t('hmHuid')} accent="official">
           <p className="small" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
             HUID (Hallmarking Unique ID) is a six-digit alphanumeric code stamped on hallmarked gold jewellery alongside the BIS mark,

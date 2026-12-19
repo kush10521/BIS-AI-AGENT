@@ -58,7 +58,7 @@ const StandardDetail: React.FC = () => {
           </>
         } />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 14 }}>
         <SectionCard title={t('overview')}>
           <KeyValueList items={[
             ['IS Number', <span className="mono">{num}</span>],
