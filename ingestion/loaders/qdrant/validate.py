@@ -19,7 +19,7 @@ SCROLL_PAGE = 1000
 def validate():
     from connect import get_client
     from embed_and_upsert import load_chunks
-    from retrieval.qdrant_retriever import embed_query  # shared model loader
+    from retrieval_core.qdrant_retriever import embed_query  # shared model loader
 
     print("[qdrant-validate] connecting ...")
     client = get_client()

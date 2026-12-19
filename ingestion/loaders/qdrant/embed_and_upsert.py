@@ -60,7 +60,7 @@ def shard_vecs(si, chunk_slice, use_cache):
         if list(z["ids"]) == ids:
             return z["vecs"]
         print("  shard %d cache stale (chunk order changed) - re-embedding" % si)
-    from retrieval.qdrant_retriever import embed_texts   # ONE shared encoder
+    from retrieval_core.qdrant_retriever import embed_texts   # ONE shared encoder
     vecs = np.asarray(embed_texts([pl["content"] for _, pl in chunk_slice]),
                       dtype="float32")
     if use_cache:
@@ -68,15 +68,15 @@ def shard_vecs(si, chunk_slice, use_cache):
     return vecs
 
 
-def embed_and_upsert(use_cache=True):
+def embed_and_upsert(use_cache=True, allow_custom_count=False):
     from qdrant_client import models
     from connect import get_client
 
     chunks = load_chunks()
     total = len(chunks)
-    if total != config.EXPECTED_CHUNKS:
+    if not allow_custom_count and total != config.EXPECTED_CHUNKS:
         sys.exit("[EMBED] %s has %d chunks, Phase-3 README declares %d - "
-                 "Phase 4 does not proceed against drifted inputs."
+                 "pass --allow-custom-count to upsert rebuilt chunks."
                  % (config.CHUNKS, total, config.EXPECTED_CHUNKS))
 
     client = get_client()
@@ -135,7 +135,7 @@ def _vsize(info):
         return None
 
 
-def check():
+def check(allow_custom_count=False):
     """Offline integrity check of the frozen JSONL: parseable, required payload,
     unique chunk ids, deterministic point ids. No network, no DB."""
     chunks = load_chunks()
@@ -154,7 +154,7 @@ def check():
     dup = len(ids) - len(set(ids))
     print("[check] %d chunks, %d duplicate chunk ids, %d payload problems"
           % (len(ids), dup, problems))
-    if dup or problems or len(ids) != config.EXPECTED_CHUNKS:
+    if dup or problems or (not allow_custom_count and len(ids) != config.EXPECTED_CHUNKS):
         sys.exit("[check] FAIL: dup=%d problems=%d count=%d expected=%d"
                  % (dup, problems, len(ids), config.EXPECTED_CHUNKS))
     for cid in ids[:50]:   # determinism smoke
@@ -164,7 +164,9 @@ def check():
 
 
 if __name__ == "__main__":
+    allow_custom = "--allow-custom-count" in sys.argv
     if "--check" in sys.argv:
-        check()
+        check(allow_custom_count=allow_custom)
     else:
-        embed_and_upsert(use_cache="--no-cache" not in sys.argv)
+        embed_and_upsert(use_cache="--no-cache" not in sys.argv,
+                         allow_custom_count=allow_custom)
