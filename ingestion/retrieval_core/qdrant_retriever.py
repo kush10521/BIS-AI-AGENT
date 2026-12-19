@@ -56,9 +56,19 @@ def embed_texts(texts):
     return np.vstack(out)
 
 
+_QUERY_VEC_CACHE = {}
+
+
 def embed_query(text):
-    """One query text -> normalized 1024-dim vector as a plain list."""
-    return embed_texts([text])[0].tolist()
+    """One query text -> normalized 1024-dim vector as a plain list (cached)."""
+    key = (text or "").strip().lower()
+    vec = _QUERY_VEC_CACHE.get(key)
+    if vec is None:
+        vec = embed_texts([text])[0].tolist()
+        if len(_QUERY_VEC_CACHE) >= 256:
+            _QUERY_VEC_CACHE.pop(next(iter(_QUERY_VEC_CACHE)))
+        _QUERY_VEC_CACHE[key] = vec
+    return list(vec)
 
 
 class QdrantRetriever:

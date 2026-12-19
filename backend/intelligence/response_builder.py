@@ -169,9 +169,12 @@ def llm_complete(system, prompt, max_tokens=600):
                          max_tokens=max(512, int(max_tokens or 512)),
                          api_key=cfg.get("LLM_API_KEY") or
                                  cfg.get("OPENAI_API_KEY"),
-                         base_url=cfg.LLM_BASE_URL, timeout=90)
+                         base_url=cfg.LLM_BASE_URL, timeout=20, max_retries=0)
         out = llm.invoke([SystemMessage(content=system), HumanMessage(content=prompt)])
         text = (out.content or "").strip()
         return text or None
-    except Exception:
+    except Exception as e:
+        import sys
+        sys.stderr.write("[llm_complete] fallback to deterministic (%s: %s)\n"
+                         % (type(e).__name__, str(e)[:120]))
         return None
