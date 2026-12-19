@@ -1,4 +1,4 @@
-/* App shell: header (sticky, tricolor), sidebar, footer, mobile nav. */
+/* App shell: header (sticky), sidebar, footer, mobile nav. */
 import React, { useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import {
@@ -26,7 +26,6 @@ export const Navbar: React.FC<{ onMenu: () => void }> = ({ onMenu }) => {
   const up = health?.status === 'ok'
   return (
     <header style={{ position: 'sticky', top: 0, zIndex: 50 }}>
-      <div style={{ height: 3, background: 'var(--tricolor)' }} aria-hidden="true" />
       <div style={{
         height: 'var(--header-h)', padding: '0 24px', background: 'rgba(255,255,255,0.92)',
         backdropFilter: 'blur(6px)', borderBottom: '1px solid var(--border-default)',
