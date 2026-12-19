@@ -39,46 +39,50 @@ const Home: React.FC = () => {
   return (
     <div className="fade-in" style={{ maxWidth: 880, margin: '0 auto', width: '100%' }}>
       {/* Hero */}
-      <section style={{ textAlign: 'center', padding: '44px 0 8px' }}>
+      <section className="hero-section" style={{ textAlign: 'center', padding: '44px 0 8px' }}>
         <div style={{
-          fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 800, letterSpacing: '0.24em',
-          textTransform: 'uppercase', color: 'var(--accent-cyan)', lineHeight: 1.2, marginBottom: 14,
+          fontSize: 'clamp(0.75rem, 2vw, 1.3rem)', fontWeight: 800, letterSpacing: '0.18em',
+          textTransform: 'uppercase', color: 'var(--accent-cyan)', lineHeight: 1.3, marginBottom: 12,
         }}>
           {t('heroEyebrow')}
         </div>
         <h1 style={{
-          fontSize: 'clamp(2.85rem, 5.8vw, 4.1rem)', fontWeight: 900, lineHeight: 1.12,
+          fontSize: 'clamp(1.95rem, 5.8vw, 4.1rem)', fontWeight: 900, lineHeight: 1.12,
           letterSpacing: '-0.03em', background: 'var(--hero-gradient)',
           WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
           marginBottom: 14,
         }}>
           {t('heroTitle')}
         </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: 620, margin: '0 auto' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 'clamp(0.875rem, 2vw, 1rem)', maxWidth: 620, margin: '0 auto', lineHeight: 1.55 }}>
           {t('heroSub')}
         </p>
 
         {/* Omnibar */}
-        <form className="omnibar" style={{ marginTop: 28, textAlign: 'left' }} onSubmit={submit}>
-          <Search size={19} style={{ color: 'var(--text-muted)', flexShrink: 0 }} aria-hidden="true" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('omnibarPlaceholder')}
-            aria-label={t('omnibarPlaceholder')}
-          />
-          <div className="omnibar-mode" role="group" aria-label="Mode">
-            <button type="button" className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}>{t('ask')}</button>
-            <button type="button" className={mode === 'agent' ? 'active' : ''} onClick={() => setMode('agent')}>{t('agentMode')}</button>
+        <form className="omnibar" style={{ marginTop: 24, textAlign: 'left' }} onSubmit={submit}>
+          <div className="omnibar-input-row">
+            <Search size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} aria-hidden="true" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('omnibarPlaceholder')}
+              aria-label={t('omnibarPlaceholder')}
+            />
           </div>
-          <button className="btn btn-primary" type="submit">
-            {mode === 'ask' ? <MessageSquareText size={15} /> : <Bot size={15} />}
-            {mode === 'ask' ? t('askBisBtn') : t('runAgent')}
-          </button>
+          <div className="omnibar-actions">
+            <div className="omnibar-mode" role="group" aria-label="Mode">
+              <button type="button" className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}>{t('ask')}</button>
+              <button type="button" className={mode === 'agent' ? 'active' : ''} onClick={() => setMode('agent')}>{t('agentMode')}</button>
+            </div>
+            <button className="btn btn-primary omnibar-submit" type="submit">
+              {mode === 'ask' ? <MessageSquareText size={15} /> : <Bot size={15} />}
+              {mode === 'ask' ? t('askBisBtn') : t('runAgent')}
+            </button>
+          </div>
         </form>
 
         {/* Primary actions */}
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 18, flexWrap: 'wrap' }}>
+        <div className="hero-ctas" style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 18, flexWrap: 'wrap' }}>
           <button className="btn btn-secondary btn-lg" onClick={() => nav('/ask')}>
             <MessageSquareText size={17} /> {t('askBisBtn')}
           </button>
@@ -86,6 +90,7 @@ const Home: React.FC = () => {
             <Bot size={17} /> {t('runAgent')}
           </button>
         </div>
+        <style>{`@media (max-width: 640px) { .hero-section { padding: 20px 0 6px !important; } .hero-ctas .btn { flex: 1; padding: 10px 14px; font-size: 0.9rem; } }`}</style>
       </section>
 
       {/* Quick actions */}

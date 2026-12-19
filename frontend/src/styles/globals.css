@@ -3,7 +3,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 
 body {
   font-family: var(--font-sans);
@@ -12,6 +12,7 @@ body {
   color: var(--text-primary);
   background: var(--bg-app);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 #root { min-height: 100vh; }

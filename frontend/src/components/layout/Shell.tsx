@@ -26,32 +26,32 @@ export const Navbar: React.FC<{ onMenu: () => void }> = ({ onMenu }) => {
   const up = health?.status === 'ok'
   return (
     <header style={{ position: 'sticky', top: 0, zIndex: 50 }}>
-      <div style={{
+      <div className="nav-inner" style={{
         height: 'var(--header-h)', padding: '0 24px', background: 'rgba(255,255,255,0.92)',
         backdropFilter: 'blur(6px)', borderBottom: '1px solid var(--border-default)',
         display: 'flex', alignItems: 'center', gap: 16,
       }}>
-        <button className="btn btn-ghost btn-sm mobile-menu-btn" style={{ display: 'none' }} aria-label="Open menu"
+        <button className="btn btn-ghost btn-sm mobile-menu-btn" style={{ display: 'none', padding: '6px' }} aria-label="Open menu"
           onClick={onMenu}>
           <Menu size={18} />
         </button>
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
-          <span style={{ filter: 'drop-shadow(0 1px 2px rgba(11,59,96,0.08))' }}>{BIS_LOGO}</span>
-          <span>
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: '0.9375rem', color: 'var(--primary-navy-dark)', display: 'block', lineHeight: 1.2 }}>
+        <Link to="/" className="nav-brand" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', minWidth: 0 }}>
+          <span className="nav-logo" style={{ filter: 'drop-shadow(0 1px 2px rgba(11,59,96,0.08))', flexShrink: 0 }}>{BIS_LOGO}</span>
+          <span style={{ minWidth: 0 }}>
+            <span className="nav-title" style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: '0.9375rem', color: 'var(--primary-navy-dark)', display: 'block', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {t('appName')}
             </span>
-            <span className="muted" style={{ fontSize: '0.6875rem', letterSpacing: '0.02em' }}>
+            <span className="muted nav-tagline" style={{ fontSize: '0.6875rem', letterSpacing: '0.02em', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {t('appTagline')}
             </span>
           </span>
         </Link>
-        <div style={{ flex: 1 }} />
-        <span title={up ? 'All services connected' : 'Service degraded'}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', color: up ? 'var(--status-pass)' : 'var(--status-gap)' }}>
+        <div style={{ flex: 1, minWidth: 4 }} />
+        <span className="nav-health-dot" title={up ? 'All services connected' : 'Service degraded'}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', flexShrink: 0, color: up ? 'var(--status-pass)' : 'var(--status-gap)' }}>
           <span style={{ width: 8, height: 8, borderRadius: 9999, background: 'currentColor', boxShadow: '0 0 0 3px rgba(21,128,61,0.12)' }} />
         </span>
-        <div className="omnibar-mode" role="group" aria-label="Language">
+        <div className="omnibar-mode nav-lang" role="group" aria-label="Language">
           <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
           <button className={lang === 'hi' ? 'active' : ''} onClick={() => setLang('hi')}>हिन्दी</button>
         </div>
@@ -167,17 +167,14 @@ export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void; mobil
 /* ---------- Footer ---------- */
 export const Footer: React.FC = () => {
   const { t } = useLang()
-  const col: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 130 }
+  const col: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }
   const link = (to: string, label: string) => <Link to={to} style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem', textDecoration: 'none' }}>{label}</Link>
   const ext = (href: string, label: string) => <a href={href} target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem', textDecoration: 'none' }}>{label} ↗</a>
   return (
-    <footer style={{ background: 'var(--footer-grad)', borderTop: '1px solid var(--border-default)', marginTop: 'auto' }}>
+    <footer className="app-footer" style={{ background: 'var(--footer-grad)', borderTop: '1px solid var(--border-default)', marginTop: 'auto' }}>
       <div style={{ height: 3, background: 'var(--footer-accent)' }} aria-hidden="true" />
-      <div style={{ maxWidth: 1240, margin: '0 auto', padding: '44px 28px 24px' }}>
+      <div className="footer-inner" style={{ maxWidth: 1240, margin: '0 auto', padding: '44px 28px 24px' }}>
         <div className="footer-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 28 }}>
-          <div style={{ gridColumn: 'span 5', display: 'grid', gridTemplateColumns: 'inherit', gap: 28 }}>
-            <div style={{ display: 'contents' }} />
-          </div>
           <div style={col}>
             <strong style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary-navy-dark)', fontSize: '0.875rem' }}>{t('appName')}</strong>
             {link('/about', t('footerAbout'))}
@@ -214,7 +211,7 @@ export const Footer: React.FC = () => {
         </div>
       </div>
       <style>{`@media (max-width: 1024px) { .footer-grid { grid-template-columns: repeat(2, 1fr) !important; } }
-      @media (max-width: 640px) { .footer-grid { grid-template-columns: 1fr !important; } }`}</style>
+      @media (max-width: 640px) { .footer-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 20px !important; } .footer-inner { padding: 28px 16px 20px !important; } }`}</style>
     </footer>
   )
 }
@@ -232,18 +229,21 @@ export const MobileNav: React.FC = () => {
   return (
     <nav className="mobile-bottom-nav" style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 80,
+      width: '100%', maxWidth: '100vw', boxSizing: 'border-box',
       background: 'var(--bg-surface)', borderTop: '1px solid var(--border-default)',
-      display: 'none', justifyContent: 'space-around', padding: '6px 4px 8px',
+      display: 'none', justifyContent: 'space-around', alignItems: 'stretch', padding: '6px 2px 8px',
     }}>
       {items.map((it) => (
         <NavLink key={it.to} to={it.to} end={it.to === '/'}
           style={({ isActive }) => ({
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-            fontSize: '0.65rem', fontWeight: 600, textDecoration: 'none',
-            color: isActive ? 'var(--primary-navy)' : 'var(--text-muted)', padding: '4px 10px',
+            flex: 1, minWidth: 0,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
+            fontSize: '0.625rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap',
+            overflow: 'hidden', textOverflow: 'ellipsis',
+            color: isActive ? 'var(--primary-navy)' : 'var(--text-muted)', padding: '4px 2px',
           })}>
           <it.icon size={18} strokeWidth={1.9} />
-          {it.label}
+          <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.label}</span>
         </NavLink>
       ))}
     </nav>
@@ -282,6 +282,16 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           .sidebar-desktop { display: none !important; }
           .mobile-bottom-nav { display: flex !important; }
           .mobile-menu-btn { display: inline-flex !important; }
+          .nav-inner { padding: 0 12px !important; gap: 8px !important; height: 58px !important; }
+          .nav-logo svg { width: 32px !important; height: 35px !important; }
+          .nav-title { font-size: 0.85rem !important; }
+          .nav-tagline { display: none !important; }
+          .nav-lang button { padding: 4px 8px !important; font-size: 0.7rem !important; }
+          .app-footer { padding-bottom: 68px !important; }
+        }
+        @media (max-width: 420px) {
+          .nav-title { font-size: 0.78rem !important; }
+          .nav-brand { gap: 8px !important; }
         }
       `}</style>
     </div>
