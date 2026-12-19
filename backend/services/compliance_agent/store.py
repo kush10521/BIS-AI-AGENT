@@ -57,8 +57,8 @@ def verify_token(ctx, token):
         return False
     expected_hash = ctx.get("token_hash")
     if not expected_hash:
-        # Legacy audit created without token: treat as open or require regeneration
-        return True
+        # Fail closed: audits missing a token hash cannot be accessed without admin key.
+        return False
     if not token:
         return False
     actual_hash = hashlib.sha256(str(token).strip().encode("utf-8")).hexdigest()

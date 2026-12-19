@@ -9,7 +9,6 @@ import {
   saveAuditToken,
   getAuditToken,
   getSessionId,
-  getSavedAuditIds,
 } from './client'
 import type {
   AgentRunResponse, ChatResponse, HealthResponse,
@@ -105,17 +104,12 @@ export const complianceApi = {
       headers['X-Audit-Token'] = token
       headers['Authorization'] = `Bearer ${token}`
     }
-    const tokenQuery = token ? `&token=${encodeURIComponent(token)}` : ''
-    const res = await fetch(`${API_BASE}/compliance/audit/${auditId}/report?fmt=markdown${tokenQuery}`, { headers })
+    const res = await fetch(`${API_BASE}/compliance/audit/${auditId}/report?fmt=markdown`, { headers })
     if (!res.ok) throw new Error('report not available or unauthorized')
     return res.text()
   },
   recheck: (auditId: string) =>
     post<any>(`/compliance/audit/${auditId}/recheck`, undefined, 300000),
   audit: (auditId: string) => get<any>(`/compliance/audit/${auditId}`),
-  audits: () => {
-    const saved = getSavedAuditIds()
-    const q = saved.length ? qs({ audit_ids: saved.join(',') }) : ''
-    return get<any>(`/compliance/audits${q}`)
-  },
+  audits: () => get<any>('/compliance/audits'),
 }

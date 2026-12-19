@@ -22,6 +22,7 @@ services:
       - .env
     environment:
       HF_HOME: /app/ingestion/.hf_cache
+      DISABLE_DOCS: "1"
     volumes:
       # Persist uploaded compliance audit files, audits_index.json, & downloaded BGE-M3 model
       - audit_data:/app/backend/data

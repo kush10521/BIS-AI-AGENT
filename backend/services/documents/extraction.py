@@ -62,22 +62,25 @@ def _min_chars(path):
 
 def _ocr_page(page):
     """OCR one PDF page image. Returns '' when OCR is unavailable."""
+    import tempfile
     import config as cfg
     if not cfg.OCR_ENABLED:
         return ""
+    img_path = None
     try:
         pix = page.get_pixmap(dpi=200)
-        img_path = os.path.join(os.environ.get("TEMP", os.getcwd()),
-                                "p6_ocr_%d.png" % page.number)
+        fd, img_path = tempfile.mkstemp(prefix="bis_ocr_", suffix=".png")
+        os.close(fd)
         pix.save(img_path)
-        out = _ocr_image_file(img_path)
-        try:
-            os.remove(img_path)
-        except OSError:
-            pass
-        return out
+        return _ocr_image_file(img_path)
     except Exception:
         return ""
+    finally:
+        if img_path:
+            try:
+                os.remove(img_path)
+            except OSError:
+                pass
 
 
 def _ocr_image_file(img_path):

@@ -6,20 +6,58 @@ connection problem never touches earlier phases.
 """
 import sys
 import os
+import time
+from collections import defaultdict, deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import config as cfg  # noqa: E402
 
 from api import routes_agent, routes_chat, routes_lookup, routes_search  # noqa: E402
 
+_disable_docs = cfg.get("DISABLE_DOCS", "").strip().lower() in ("1", "true", "yes")
 app = FastAPI(
     title="BIS SIH26107 Intelligent Assistant",
     description="Phase-5 backend: single LangGraph orchestrator over Supabase "
                 "PostgreSQL + Qdrant Cloud. No frontend here.",
-    version="1.0.0")
+    version="1.0.0",
+    docs_url=None if _disable_docs else "/docs",
+    redoc_url=None if _disable_docs else "/redoc",
+    openapi_url=None if _disable_docs else "/openapi.json")
+
+_RATE_LIMIT = int(cfg.get("RATE_LIMIT_PER_MIN", "30") or "30")
+_RATE_BUCKETS = defaultdict(deque)
+_LIMITED_PREFIXES = ("/api/chat", "/api/agent/run", "/api/search", "/api/compliance/audit")
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    if _RATE_LIMIT > 0 and request.method == "POST" and any(
+        request.url.path.startswith(p) for p in _LIMITED_PREFIXES
+    ):
+        fwd = request.headers.get("x-forwarded-for", "")
+        ip = (fwd.split(",")[0].strip() if fwd else "") or (
+            request.client.host if request.client else "unknown"
+        )
+        now = time.monotonic()
+        cutoff = now - 60.0
+        if len(_RATE_BUCKETS) > 1000:
+            stale = [k for k, v in _RATE_BUCKETS.items() if not v or v[-1] < cutoff]
+            for k in stale:
+                _RATE_BUCKETS.pop(k, None)
+        bucket = _RATE_BUCKETS[ip]
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= _RATE_LIMIT:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Rate limit exceeded. Please wait a minute and try again."},
+            )
+        bucket.append(now)
+    return await call_next(request)
 
 _cors_raw = cfg.get("CORS_ORIGINS", "").strip()
 _cors_origins = [o.strip().rstrip("/") for o in _cors_raw.split(",") if o.strip()] if _cors_raw else ["*"]

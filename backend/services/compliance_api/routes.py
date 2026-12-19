@@ -6,7 +6,7 @@ application - Phase 5 code is imported, not modified.
 import base64
 import hmac
 
-from fastapi import APIRouter, File, Header, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Header, HTTPException, UploadFile
 
 import config as cfg
 from compliance_agent import store, ensure_registered
@@ -16,13 +16,11 @@ from compliance_schemas import (AuditCreateRequest, ComplianceReport, ProcessReq
 router = APIRouter(prefix="/api/compliance", tags=["compliance"])
 
 
-def _extract_token(authorization: str = None, x_audit_token: str = None, token: str = None) -> str:
+def _extract_token(authorization: str = None, x_audit_token: str = None) -> str:
     if x_audit_token:
         return x_audit_token.strip()
     if authorization and authorization.lower().startswith("bearer "):
         return authorization[7:].strip()
-    if token:
-        return token.strip()
     return ""
 
 
@@ -42,14 +40,13 @@ def _authorize_audit(
     authorization: str = None,
     x_audit_token: str = None,
     x_admin_key: str = None,
-    token: str = None,
 ):
     ctx = store.load(audit_id)
     if not ctx:
         raise HTTPException(status_code=404, detail="audit not found")
     if _is_admin(authorization, x_admin_key):
         return ctx
-    prov_token = _extract_token(authorization, x_audit_token, token)
+    prov_token = _extract_token(authorization, x_audit_token)
     if not store.verify_token(ctx, prov_token):
         raise HTTPException(
             status_code=401,
@@ -90,12 +87,22 @@ async def upload(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
-    """Upload one document into the audit (validated, stored locally)."""
+    """Upload one document into the audit (stream-bounded, validated, stored locally)."""
     ensure_registered()
-    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
-    raw = await file.read()
+    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
+    max_bytes = int(cfg.MAX_FILE_MB) * 1024 * 1024
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail="file exceeds %d MB limit" % cfg.MAX_FILE_MB)
+        chunks.append(chunk)
+    raw = b"".join(chunks)
     err = store.validate_upload(file.filename or "upload", len(raw))
     if err:
         raise HTTPException(status_code=400, detail=err)
@@ -115,16 +122,15 @@ def process(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
     """Extract + classify + evidence for uploaded documents."""
     ensure_registered()
-    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     from tools import call as p5_call
     e = p5_call("extract_document", audit_id=audit_id)
     c = p5_call("classify_document", audit_id=audit_id)
     v = p5_call("extract_evidence", audit_id=audit_id)
-    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     return {"extract": e.get("data"), "classify": c.get("data"),
             "evidence_added": (v.get("data") or {}).get("added"),
             "documents": [{"document_id": d["document_id"],
@@ -142,16 +148,15 @@ def analyze(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
     """Full compliance analysis: requirements, matching, decisions, score."""
     ensure_registered()
-    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     out = run_analysis(audit_id, max_requirements=max_requirements,
                        use_llm=use_llm)
     if not out.get("ok"):
         raise HTTPException(status_code=502, detail=out.get("error", "failed"))
-    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     return {"audit_id": audit_id, "score": ctx.get("score"),
             "requirements": len(ctx.get("requirements", [])),
             "results": ctx.get("results", []),
@@ -165,9 +170,8 @@ def result(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
-    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     return {"audit_id": audit_id, "score": ctx.get("score"),
             "results": ctx.get("results", []),
             "gaps": ctx.get("gaps", []),
@@ -182,9 +186,8 @@ def report(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
-    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     if not ctx.get("report_md"):
         raise HTTPException(status_code=409,
                             detail="analysis not run yet - POST "
@@ -209,17 +212,16 @@ def recheck(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
     """Re-run after corrected/new documents: same pipeline, fresh evidence."""
     ensure_registered()
-    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     from tools import call as p5_call
     r = p5_call("recheck_compliance", audit_id=audit_id,
                 max_requirements=max_requirements)
     if not r["ok"]:
         raise HTTPException(status_code=502, detail=r.get("error", "failed"))
-    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     return {"audit_id": audit_id, "score": ctx.get("score"),
             "recheck": r["data"].get("score"), "status": ctx.get("status")}
 
@@ -230,9 +232,8 @@ def audit_state(
     authorization: str = Header(None),
     x_audit_token: str = Header(None),
     x_admin_key: str = Header(None),
-    token: str = Query(None),
 ):
-    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key, token)
+    ctx = _authorize_audit(audit_id, authorization, x_audit_token, x_admin_key)
     safe = {k: v for k, v in ctx.items() if k not in ("report_md", "token_hash", "access_token")}
     for d in safe.get("documents", []):
         d.pop("page_texts", None)
@@ -245,13 +246,9 @@ def audits(
     x_session_id: str = Header(None),
     x_admin_key: str = Header(None),
     authorization: str = Header(None),
-    audit_ids: str = Query(None),
 ):
     if _is_admin(authorization, x_admin_key):
         return {"audits": store.list_audits()}
-    if x_session_id:
-        return {"audits": store.list_audits(session_id=x_session_id)}
-    if audit_ids:
-        ids_list = [aid.strip() for aid in audit_ids.split(",") if aid.strip()]
-        return {"audits": store.list_audits(audit_ids=ids_list)}
+    if x_session_id and len(x_session_id.strip()) >= 8:
+        return {"audits": store.list_audits(session_id=x_session_id.strip())}
     return {"audits": [], "message": "Session ID or Admin authorization required to list audits"}

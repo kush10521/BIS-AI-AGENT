@@ -20,6 +20,6 @@ def agent_endpoint(req: AgentRunRequest):
                             detail="database credentials missing (exit %s)"
                                    % e.code)
     except Exception as e:
-        raise HTTPException(status_code=500,
-                            detail="%s: %s" % (type(e).__name__,
-                                               str(e)[:200]))
+        import sys
+        sys.stderr.write("[/api/agent/run] %s: %s\n" % (type(e).__name__, str(e)[:200]))
+        raise HTTPException(status_code=500, detail="Internal server error")
