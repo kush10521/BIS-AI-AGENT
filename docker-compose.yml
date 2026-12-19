@@ -1,0 +1,60 @@
+services:
+  # Self-hosted Qdrant vector DB (no extra cloud card needed).
+  # To switch to Qdrant Cloud later: set QDRANT_URL + QDRANT_API_KEY in .env
+  # and comment out this service (plus remove the qdrant depends_on below).
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: bis-qdrant
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only — never exposed publicly
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile.backend
+    container_name: bis-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Overrides only when using local qdrant container; remove if using Qdrant Cloud
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      HF_HOME: /app/ingestion/.hf_cache
+    volumes:
+      # Persist uploaded compliance audit files, audits_index.json, & downloaded BGE-M3 model
+      - audit_data:/app/backend/data
+      - hf_cache:/app/ingestion/.hf_cache
+    depends_on:
+      - qdrant
+    expose:
+      - "8002"
+
+  web:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: bis-web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  qdrant_data:
+  audit_data:
+  hf_cache:
+  caddy_data:
+  caddy_config:

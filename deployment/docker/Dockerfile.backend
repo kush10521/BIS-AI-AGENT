@@ -1,0 +1,39 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/app/ingestion/.hf_cache \
+    PIP_NO_CACHE_DIR=1
+
+# System packages: Tesseract OCR (for scanned PDFs/images) + curl (healthcheck)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tesseract-ocr \
+    libgl1 \
+    libglib2.0-0 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install CPU-only PyTorch first (keeps image much smaller than CUDA wheels)
+COPY requirements.txt ./requirements.txt
+RUN pip install --upgrade pip \
+    && pip install torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install -r requirements.txt
+
+# Copy only runtime source code (never .env or large local data dumps)
+COPY backend ./backend
+COPY ingestion ./ingestion
+COPY scripts ./scripts
+
+# Ensure writable directories exist for runtime audit uploads and HF model cache
+RUN mkdir -p /app/backend/data/audits /app/ingestion/.hf_cache
+
+# Run combined FastAPI app (chat + LangGraph agent + compliance + /api/fe)
+WORKDIR /app/backend/services
+EXPOSE 8002
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8002/api/health || exit 1
+
+CMD ["uvicorn", "compliance_api.app:app", "--host", "0.0.0.0", "--port", "8002"]

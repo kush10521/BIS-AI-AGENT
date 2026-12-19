@@ -1,0 +1,20 @@
+[Unit]
+Description=BIS Intelligent Assistant FastAPI Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/BIS-AI-AGENT/backend/services
+Environment="PATH=/home/ubuntu/BIS-AI-AGENT/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HF_HOME=/home/ubuntu/BIS-AI-AGENT/ingestion/.hf_cache"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/home/ubuntu/BIS-AI-AGENT/.venv/bin/uvicorn compliance_api.app:app --host 127.0.0.1 --port 8002
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

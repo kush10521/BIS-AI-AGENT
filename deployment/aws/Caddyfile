@@ -1,0 +1,32 @@
+# Caddyfile for BIS Intelligent Assistant (Option B: single EC2 for FE + BE)
+#
+# 1) With a custom domain (RECOMMENDED — automatic HTTPS via Let's Encrypt):
+#    Replace `yourdomain.com` with your domain whose DNS A record points to your EC2 Elastic IP.
+#
+# 2) Without a domain yet (HTTP only over Elastic IP):
+#    Replace `yourdomain.com` with `:80` (do NOT expose secrets; switch to a domain + HTTPS for production).
+
+yourdomain.com {
+	encode gzip zstd
+
+	request_body {
+		max_size 25MB
+	}
+
+	# Proxy all API requests to local FastAPI backend (port 8002 stays closed publicly)
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8002 {
+			transport http {
+				read_timeout 120s
+				write_timeout 120s
+			}
+		}
+	}
+
+	# Serve built React + Vite SPA with client-side router fallback
+	handle {
+		root * /var/www/bis-frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

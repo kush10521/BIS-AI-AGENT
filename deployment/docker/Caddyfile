@@ -1,0 +1,27 @@
+# Set SITE_ADDRESS in .env:
+#   - No domain yet (HTTP on Elastic IP): SITE_ADDRESS=:80
+#   - With domain (automatic HTTPS):      SITE_ADDRESS=yourdomain.com
+{$SITE_ADDRESS::80} {
+	encode gzip zstd
+
+	request_body {
+		max_size 25MB
+	}
+
+	# Proxy all API requests to the backend container
+	handle /api/* {
+		reverse_proxy backend:8002 {
+			transport http {
+				read_timeout 120s
+				write_timeout 120s
+			}
+		}
+	}
+
+	# Serve built React + Vite SPA with client-side router fallback
+	handle {
+		root * /srv/www
+		try_files {path} /index.html
+		file_server
+	}
+}
