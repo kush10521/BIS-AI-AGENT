@@ -27,7 +27,7 @@ from connect import connect  # noqa: E402
 csv.field_size_limit(50_000_000)
 
 
-def manifest():
+def manifest(skip_missing=False):
     """[(table, csv_abs_path, [columns], [fk_columns], [int_columns])] in manifest order."""
     with open(config.MANIFEST, encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
@@ -35,6 +35,10 @@ def manifest():
     for r in rows:
         path = os.path.join(config.DATA_DIR, r["csv_path"])
         if not os.path.exists(path):
+            if skip_missing:
+                print("[LOAD] skipping missing optional CSV: %s (%s)"
+                      % (r["table_name"], r["csv_path"]), flush=True)
+                continue
             sys.exit("[LOAD] missing Phase-3 CSV: %s" % r["csv_path"])
         with open(path, encoding="utf-8-sig", newline="") as fh:
             cols = next(csv.reader(fh))
@@ -106,8 +110,8 @@ def copy_table(cur, table, path, cols, fks, int_cols=None):
     return cur.rowcount
 
 
-def main(apply_constraints=True):
-    tables = manifest()
+def main(apply_constraints=True, skip_missing=False):
+    tables = manifest(skip_missing=skip_missing)
     print("[load] %d tables from %s" % (len(tables), os.path.relpath(config.DATA_DIR)))
     conn = connect(autocommit=False)
     result, t0 = {}, time.time()
@@ -160,4 +164,4 @@ def main(apply_constraints=True):
 
 
 if __name__ == "__main__":
-    main()
+    main(skip_missing="--skip-missing" in sys.argv[1:])
