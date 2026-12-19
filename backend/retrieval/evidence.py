@@ -36,8 +36,17 @@ def build_evidence_set(reranked, limit=None):
 
 
 def evidence_confidence(evidence, need=1):
-    """Simple grounding confidence: 0 with no evidence, saturating with hits."""
+    """Calibrated grounding confidence based on top match and top-3 average.
+
+    Returns 0.0 with no evidence; avoids saturating at 98% just from chunk count.
+    """
     if not evidence:
         return 0.0
-    top = max(e["relevance_score"] for e in evidence)
-    return round(min(0.35 + 0.5 * top + 0.05 * max(0, len(evidence) - need), 0.98), 2)
+    scores = sorted(
+        (float(e.get("relevance_score", 0.0)) for e in evidence),
+        reverse=True,
+    )
+    top = scores[0]
+    top3_avg = sum(scores[:3]) / min(len(scores), 3)
+    conf = 0.65 * top + 0.35 * top3_avg
+    return round(max(0.0, min(conf, 0.96)), 2)
