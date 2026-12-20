@@ -57,53 +57,6 @@ def embed_texts(texts):
 
 
 _QUERY_VEC_CACHE = {}
-_DEFAULT_HF_EMBED_URL = (
-    "https://router.huggingface.co/hf-inference/models/BAAI/bge-m3/pipeline/feature-extraction"
-)
-
-
-def _normalize_vec(raw):
-    """Coerce HF feature-extraction output to a normalized 1024-dim float list."""
-    import numpy as np
-    arr = np.asarray(raw, dtype="float32")
-    if arr.ndim == 3:
-        arr = arr[0][0]
-    elif arr.ndim == 2:
-        arr = arr[0]  # CLS pooling (matches local embed_texts)
-    if arr.ndim != 1 or arr.shape[0] != config.VECTOR_SIZE:
-        raise ValueError("unexpected embedding shape %s" % (arr.shape,))
-    norm = float(np.linalg.norm(arr))
-    if norm > 0:
-        arr = arr / norm
-    return arr.tolist()
-
-
-def _embed_query_remote(text):
-    """Optional hosted BAAI/bge-m3 query embedding via HF router (zero local RAM)."""
-    config.load_env()
-    if os.environ.get("EMBEDDING_PROVIDER", "").strip().lower() == "local":
-        return None
-    token = os.environ.get("HF_TOKEN", "").strip()
-    if not token:
-        return None
-    url = os.environ.get("EMBEDDING_API_URL", "").strip() or _DEFAULT_HF_EMBED_URL
-    try:
-        import requests
-        res = requests.post(
-            url,
-            headers={"Authorization": "Bearer " + token},
-            json={"inputs": text},
-            timeout=15,
-        )
-        if not res.ok:
-            raise RuntimeError("HTTP %d: %s" % (res.status_code, res.text[:120]))
-        return _normalize_vec(res.json())
-    except Exception as e:
-        sys.stderr.write(
-            "[qdrant-retriever] hosted BGE-M3 fallback to local (%s: %s)\n"
-            % (type(e).__name__, str(e)[:120])
-        )
-        return None
 
 
 def embed_query(text):
@@ -111,9 +64,7 @@ def embed_query(text):
     key = (text or "").strip().lower()
     vec = _QUERY_VEC_CACHE.get(key)
     if vec is None:
-        vec = _embed_query_remote(text)
-        if vec is None:
-            vec = embed_texts([text])[0].tolist()
+        vec = embed_texts([text])[0].tolist()
         if len(_QUERY_VEC_CACHE) >= 256:
             _QUERY_VEC_CACHE.pop(next(iter(_QUERY_VEC_CACHE)))
         _QUERY_VEC_CACHE[key] = vec
