@@ -72,6 +72,23 @@ app.include_router(routes_search.router, prefix="/api")
 app.include_router(routes_lookup.router, prefix="/api")
 
 
+@app.on_event("startup")
+def _maybe_prewarm_embedder():
+    """Optionally warm BGE-M3 in a daemon thread so users skip cold-load wait."""
+    if cfg.get("PREWARM_EMBEDDER", "").strip().lower() not in ("1", "true", "yes"):
+        return
+    import threading
+
+    def _warm():
+        try:
+            from retrieval.qdrant import _impl
+            _impl().load_model()
+        except Exception as e:
+            sys.stderr.write("[prewarm] skipped (%s: %s)\n" % (type(e).__name__, str(e)[:120]))
+
+    threading.Thread(target=_warm, daemon=True, name="bge-m3-prewarm").start()
+
+
 @app.get("/api/health")
 def health():
     """Liveness + dependency readiness, secrets-free."""

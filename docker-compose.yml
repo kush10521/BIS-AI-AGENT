@@ -23,6 +23,11 @@ services:
     environment:
       HF_HOME: /app/ingestion/.hf_cache
       DISABLE_DOCS: "1"
+      PREWARM_EMBEDDER: "1"
+      EMBEDDING_INT8: "1"
+      EMBEDDING_MAX_SEQ: "128"
+      OMP_NUM_THREADS: "2"
+      TOKENIZERS_PARALLELISM: "false"
     volumes:
       # Persist uploaded compliance audit files, audits_index.json, & downloaded BGE-M3 model
       - audit_data:/app/backend/data

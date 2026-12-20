@@ -31,10 +31,25 @@ def load_model():
                                              else "cpu")
         tok = AutoTokenizer.from_pretrained(config.EMBEDDING_MODEL)
         st = AutoModel.from_pretrained(config.EMBEDDING_MODEL)
-        st.eval().to(device)
+        st.eval()
+        quant_label = "fp32"
+        if device == "cpu" and os.environ.get("EMBEDDING_INT8", "").strip().lower() in ("1", "true", "yes"):
+            try:
+                st = torch.ao.quantization.quantize_dynamic(
+                    st, {torch.nn.Linear}, dtype=torch.qint8
+                )
+                quant_label = "int8"
+            except Exception as e:
+                sys.stderr.write(
+                    "[qdrant-retriever] INT8 quantization skipped (%s: %s)\n"
+                    % (type(e).__name__, str(e)[:120])
+                )
+        else:
+            st = st.to(device)
         _MODEL.update(st=st, tok=tok, device=device)
-        print("[qdrant-retriever] model=%s device=%s max_seq=%d"
-              % (config.EMBEDDING_MODEL, device, config.EMBEDDING_MAX_SEQ))
+        print("[qdrant-retriever] model=%s device=%s dtype=%s max_seq=%d"
+              % (config.EMBEDDING_MODEL, device, quant_label, config.EMBEDDING_MAX_SEQ),
+              flush=True)
     return _MODEL
 
 
