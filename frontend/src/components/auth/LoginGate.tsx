@@ -34,7 +34,7 @@ export const LoginGate: React.FC = () => {
     setBusy(false)
     if (!res.ok) {
       setError(res.error || (hi ? 'कुछ गलत हो गया।' : 'Something went wrong.'))
-    } else if ('message' in res && res.message) {
+    } else if (res.message) {
       setInfo(res.message)
       setMode('signin')
       setPassword('')

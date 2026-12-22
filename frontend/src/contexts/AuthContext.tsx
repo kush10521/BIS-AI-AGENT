@@ -24,13 +24,19 @@ interface AuthConfig {
   supabase_anon_key: string
 }
 
+export interface AuthResult {
+  ok: boolean
+  error?: string
+  message?: string
+}
+
 interface AuthCtx {
   ready: boolean
   authRequired: boolean
   configured: boolean
   user: AuthUser | null
-  signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
-  signUp: (email: string, password: string) => Promise<{ ok: boolean; error?: string; message?: string }>
+  signIn: (email: string, password: string) => Promise<AuthResult>
+  signUp: (email: string, password: string) => Promise<AuthResult>
   signOut: () => Promise<void>
 }
 
@@ -231,7 +237,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => clearTimeout(timer)
   }, [config.auth_required, session, refreshWithToken, updateSession])
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     const cfg = configRef.current
     if (!cfg.supabase_url || !cfg.supabase_anon_key) {
       return { ok: false, error: 'Authentication is not configured on the server yet.' }
@@ -260,7 +266,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [updateSession])
 
-  const signUp = useCallback(async (email: string, password: string) => {
+  const signUp = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     const cfg = configRef.current
     if (!cfg.supabase_url || !cfg.supabase_anon_key) {
       return { ok: false, error: 'Authentication is not configured on the server yet.' }
