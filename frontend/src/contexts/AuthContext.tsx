@@ -35,8 +35,11 @@ interface AuthCtx {
   authRequired: boolean
   configured: boolean
   user: AuthUser | null
+  oauthError: string
+  clearOauthError: () => void
   signIn: (email: string, password: string) => Promise<AuthResult>
   signUp: (email: string, password: string) => Promise<AuthResult>
+  signInWithGoogle: () => void
   signOut: () => Promise<void>
 }
 
@@ -45,8 +48,11 @@ const AuthContext = createContext<AuthCtx>({
   authRequired: false,
   configured: false,
   user: null,
+  oauthError: '',
+  clearOauthError: () => {},
   signIn: async () => ({ ok: false, error: 'Auth not ready' }),
   signUp: async () => ({ ok: false, error: 'Auth not ready' }),
+  signInWithGoogle: () => {},
   signOut: async () => {},
 })
 
@@ -105,8 +111,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     supabase_anon_key: '',
   })
   const [session, setSession] = useState<StoredSession | null>(null)
+  const [oauthError, setOauthError] = useState('')
   const sessionRef = useRef<StoredSession | null>(null)
   const configRef = useRef<AuthConfig>(config)
+
+  const clearOauthError = useCallback(() => setOauthError(''), [])
 
   sessionRef.current = session
   configRef.current = config
@@ -176,6 +185,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!fetchedCfg.auth_required) {
         updateSession(null)
         setReady(true)
+        return
+      }
+
+      // Handle Google OAuth redirect callback (#access_token=... or ?error=...)
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      const searchParams = new URLSearchParams(window.location.search)
+      const cbError = hashParams.get('error_description') || searchParams.get('error_description') || hashParams.get('error') || searchParams.get('error')
+      const cbAccessToken = hashParams.get('access_token')
+      const cbRefreshToken = hashParams.get('refresh_token') || ''
+      const cbExpiresIn = Number(hashParams.get('expires_in') || 3600)
+
+      if (cbError) {
+        window.history.replaceState(null, '', window.location.pathname)
+        if (!cancelled) {
+          setOauthError(cbError.replace(/\+/g, ' '))
+          updateSession(null)
+          setReady(true)
+        }
+        return
+      }
+
+      if (cbAccessToken && fetchedCfg.supabase_url && fetchedCfg.supabase_anon_key) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search)
+        try {
+          const userRes = await fetch(`${fetchedCfg.supabase_url}/auth/v1/user`, {
+            headers: {
+              apikey: fetchedCfg.supabase_anon_key,
+              Authorization: `Bearer ${cbAccessToken}`,
+            },
+          })
+          if (userRes.ok) {
+            const userData = await userRes.json()
+            if (userData?.id && !cancelled) {
+              updateSession({
+                access_token: cbAccessToken,
+                refresh_token: cbRefreshToken,
+                expires_at: Math.floor(Date.now() / 1000) + (Number.isFinite(cbExpiresIn) ? cbExpiresIn : 3600),
+                user: {
+                  id: String(userData.id),
+                  email: String(userData.email || ''),
+                },
+              })
+              setReady(true)
+              return
+            }
+          }
+          if (!cancelled) setOauthError('Google sign-in could not be verified. Please try again.')
+        } catch {
+          if (!cancelled) setOauthError('Unable to verify Google sign-in right now. Please try again.')
+        }
+        if (!cancelled) {
+          updateSession(null)
+          setReady(true)
+        }
         return
       }
 
@@ -284,10 +347,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!res.ok) {
         return { ok: false, error: extractAuthError(data, 'Unable to create account.') }
       }
-      const next = parseSupabaseSession(data)
-      if (next) {
-        updateSession(next)
-        return { ok: true }
+      const createdSession = parseSupabaseSession(data)
+      if (createdSession) {
+        // Do NOT auto-login after account creation; require explicit sign-in.
+        try {
+          await fetch(`${cfg.supabase_url}/auth/v1/logout`, {
+            method: 'POST',
+            headers: {
+              apikey: cfg.supabase_anon_key,
+              Authorization: `Bearer ${createdSession.access_token}`,
+            },
+          })
+        } catch {
+          /* ignore logout cleanup failure */
+        }
+        return {
+          ok: true,
+          message: 'Account created! Please sign in with your email and password to continue.',
+        }
       }
       return {
         ok: true,
@@ -296,7 +373,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       return { ok: false, error: 'Unable to reach authentication service. Please try again.' }
     }
-  }, [updateSession])
+  }, [])
+
+  const signInWithGoogle = useCallback(() => {
+    const cfg = configRef.current
+    if (!cfg.supabase_url) {
+      setOauthError('Authentication is not configured on the server yet.')
+      return
+    }
+    setOauthError('')
+    const redirectTo = encodeURIComponent(window.location.origin)
+    window.location.assign(`${cfg.supabase_url}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`)
+  }, [])
 
   const signOut = useCallback(async () => {
     const cfg = configRef.current
@@ -326,8 +414,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         authRequired: config.auth_required,
         configured,
         user: session?.user || null,
+        oauthError,
+        clearOauthError,
         signIn,
         signUp,
+        signInWithGoogle,
         signOut,
       }}
     >

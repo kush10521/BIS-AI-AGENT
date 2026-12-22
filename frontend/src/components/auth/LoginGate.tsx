@@ -4,8 +4,17 @@ import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, ShieldChec
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/AppContext'
 
+const GOOGLE_ICON = (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z" />
+    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24z" />
+    <path fill="#FBBC05" d="M5.28 14.3A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.3V6.59H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.41l4.01-3.11z" />
+    <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.59L5.28 9.7c.95-2.84 3.6-4.95 6.72-4.95z" />
+  </svg>
+)
+
 export const LoginGate: React.FC = () => {
-  const { signIn, signUp, configured } = useAuth()
+  const { signIn, signUp, signInWithGoogle, oauthError, clearOauthError, configured } = useAuth()
   const { lang, setLang } = useLang()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -21,6 +30,7 @@ export const LoginGate: React.FC = () => {
     e.preventDefault()
     setError('')
     setInfo('')
+    clearOauthError()
     if (!email.trim() || !password) {
       setError(hi ? 'कृपया ईमेल और पासवर्ड दर्ज करें।' : 'Please enter your email and password.')
       return
@@ -35,7 +45,12 @@ export const LoginGate: React.FC = () => {
     if (!res.ok) {
       setError(res.error || (hi ? 'कुछ गलत हो गया।' : 'Something went wrong.'))
     } else if (res.message) {
-      setInfo(res.message)
+      const msg = hi
+        ? (res.message.includes('confirm your email')
+            ? 'खाता बन गया! कृपया ईमेल की पुष्टि करें और फिर साइन इन करें।'
+            : 'खाता सफलतापूर्वक बन गया! आगे बढ़ने के लिए कृपया अपने ईमेल और पासवर्ड से साइन इन करें।')
+        : res.message
+      setInfo(msg)
       setMode('signin')
       setPassword('')
     }
@@ -104,7 +119,7 @@ export const LoginGate: React.FC = () => {
         }}>
           <button
             type="button"
-            onClick={() => { setMode('signin'); setError(''); setInfo('') }}
+            onClick={() => { setMode('signin'); setError(''); setInfo(''); clearOauthError() }}
             style={{
               border: 'none',
               borderRadius: 7,
@@ -121,7 +136,7 @@ export const LoginGate: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => { setMode('signup'); setError(''); setInfo('') }}
+            onClick={() => { setMode('signup'); setError(''); setInfo(''); clearOauthError() }}
             style={{
               border: 'none',
               borderRadius: 7,
@@ -153,14 +168,14 @@ export const LoginGate: React.FC = () => {
           </div>
         )}
 
-        {error && (
+        {(error || oauthError) && (
           <div role="alert" style={{
             display: 'flex', gap: 8, alignItems: 'flex-start',
             padding: '10px 12px', borderRadius: 10, marginBottom: 14,
             background: '#fee2e2', color: '#991b1b', fontSize: '0.82rem',
           }}>
             <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>{error}</span>
+            <span>{error || oauthError}</span>
           </div>
         )}
 
@@ -275,6 +290,40 @@ export const LoginGate: React.FC = () => {
               : (hi ? 'खाता बनाएँ' : 'Create Account')}
           </button>
         </form>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0 14px' }}>
+          <div style={{ flex: 1, height: 1, background: 'var(--border-default, #e2e8f0)' }} />
+          <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
+            {hi ? 'या' : 'OR'}
+          </span>
+          <div style={{ flex: 1, height: 1, background: 'var(--border-default, #e2e8f0)' }} />
+        </div>
+
+        <button
+          type="button"
+          disabled={busy || !configured}
+          onClick={signInWithGoogle}
+          style={{
+            width: '100%',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            padding: '10px 16px',
+            borderRadius: 10,
+            border: '1px solid var(--border-default, #cbd5e1)',
+            background: '#fff',
+            color: '#0f172a',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            cursor: busy || !configured ? 'not-allowed' : 'pointer',
+            opacity: busy || !configured ? 0.65 : 1,
+            transition: 'background 0.15s ease',
+          }}
+        >
+          {GOOGLE_ICON}
+          <span>{hi ? 'Google के साथ जारी रखें' : 'Continue with Google'}</span>
+        </button>
 
         <div style={{
           marginTop: 20,
