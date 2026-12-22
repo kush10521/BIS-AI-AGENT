@@ -12,6 +12,25 @@ export class ApiError extends Error {
   }
 }
 
+let _authTokenProvider: () => string | null = () => null
+let _onUnauthorized: (() => void) | null = null
+
+export function setAuthTokenProvider(fn: () => string | null) {
+  _authTokenProvider = fn
+}
+
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  _onUnauthorized = fn
+}
+
+export function getAuthAccessToken(): string | null {
+  try {
+    return _authTokenProvider()
+  } catch {
+    return null
+  }
+}
+
 export function getSessionId(): string {
   try {
     let sid = localStorage.getItem('bis_session_id')
@@ -70,9 +89,12 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = 120000):
   const authHeaders: Record<string, string> = {
     'X-Session-ID': getSessionId(),
   }
+  const accessToken = getAuthAccessToken()
+  if (accessToken) {
+    authHeaders['Authorization'] = `Bearer ${accessToken}`
+  }
   if (auditToken) {
     authHeaders['X-Audit-Token'] = auditToken
-    authHeaders['Authorization'] = `Bearer ${auditToken}`
   }
 
   try {
@@ -86,6 +108,9 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = 120000):
       },
     })
     if (!res.ok) {
+      if (res.status === 401 && res.headers.get('x-auth-error') === '1' && _onUnauthorized) {
+        _onUnauthorized()
+      }
       let detail = ''
       try { const j = await res.json(); detail = j.detail || JSON.stringify(j).slice(0, 180) } catch { /* ignore */ }
       throw new ApiError(detail || `Request failed (${res.status})`, res.status)

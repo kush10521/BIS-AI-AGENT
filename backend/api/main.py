@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 
 import config as cfg  # noqa: E402
 
+from api import auth as supabase_auth  # noqa: E402
 from api import routes_agent, routes_chat, routes_lookup, routes_search  # noqa: E402
 
 _disable_docs = cfg.get("DISABLE_DOCS", "").strip().lower() in ("1", "true", "yes")
@@ -31,6 +32,7 @@ app = FastAPI(
 _RATE_LIMIT = int(cfg.get("RATE_LIMIT_PER_MIN", "30") or "30")
 _RATE_BUCKETS = defaultdict(deque)
 _LIMITED_PREFIXES = ("/api/chat", "/api/agent/run", "/api/search", "/api/compliance/audit")
+_PUBLIC_API_PATHS = {"/api/health", "/api/auth/config"}
 
 
 @app.middleware("http")
@@ -57,6 +59,30 @@ async def rate_limit_middleware(request: Request, call_next):
                 content={"detail": "Rate limit exceeded. Please wait a minute and try again."},
             )
         bucket.append(now)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    path = request.url.path
+    if (
+        request.method == "OPTIONS"
+        or not path.startswith("/api/")
+        or path in _PUBLIC_API_PATHS
+        or not supabase_auth.is_auth_required()
+    ):
+        return await call_next(request)
+
+    auth_hdr = request.headers.get("authorization", "")
+    token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+    try:
+        request.state.user = supabase_auth.verify_supabase_token(token)
+    except supabase_auth.AuthError as e:
+        return JSONResponse(
+            status_code=e.status_code,
+            content={"detail": e.detail},
+            headers={"X-Auth-Error": "1"} if e.status_code == 401 else None,
+        )
     return await call_next(request)
 
 _cors_raw = cfg.get("CORS_ORIGINS", "").strip()
@@ -87,6 +113,12 @@ def _maybe_prewarm_embedder():
             sys.stderr.write("[prewarm] skipped (%s: %s)\n" % (type(e).__name__, str(e)[:120]))
 
     threading.Thread(target=_warm, daemon=True, name="bge-m3-prewarm").start()
+
+
+@app.get("/api/auth/config")
+def auth_config():
+    """Public Supabase Auth config (anon key only, never service_role)."""
+    return supabase_auth.supabase_auth_config()
 
 
 @app.get("/api/health")

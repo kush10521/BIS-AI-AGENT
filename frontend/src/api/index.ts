@@ -8,6 +8,7 @@ import {
   qs,
   saveAuditToken,
   getAuditToken,
+  getAuthAccessToken,
   getSessionId,
 } from './client'
 import type {
@@ -97,12 +98,15 @@ export const complianceApi = {
     get<any>(`/compliance/audit/${auditId}/report${qs({ fmt })}`),
   reportMarkdown: async (auditId: string) => {
     const token = getAuditToken(auditId)
+    const accessToken = getAuthAccessToken()
     const headers: Record<string, string> = {
       'X-Session-ID': getSessionId(),
     }
+    if (accessToken) {
+      headers['Authorization'] = `Bearer ${accessToken}`
+    }
     if (token) {
       headers['X-Audit-Token'] = token
-      headers['Authorization'] = `Bearer ${token}`
     }
     const res = await fetch(`${API_BASE}/compliance/audit/${auditId}/report?fmt=markdown`, { headers })
     if (!res.ok) throw new Error('report not available or unauthorized')

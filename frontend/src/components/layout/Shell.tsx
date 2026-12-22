@@ -4,9 +4,10 @@ import { NavLink, Link, useLocation } from 'react-router-dom'
 import {
   Home, MessageSquareText, Bot, ShieldCheck, BookMarked, Package,
   LayoutGrid, FlaskConical, Building2, LifeBuoy, Info, Languages,
-  ChevronLeft, Menu, X, Stamp, FileText, Award, Globe
+  ChevronLeft, Menu, X, Stamp, FileText, Award, Globe, LogOut
 } from 'lucide-react'
 import { useLang, useHealth } from '../../contexts/AppContext'
+import { useAuth } from '../../contexts/AuthContext'
 import type { TKey } from '../../i18n'
 
 const BIS_LOGO = (
@@ -23,6 +24,7 @@ const BIS_LOGO = (
 export const Navbar: React.FC<{ onMenu: () => void }> = ({ onMenu }) => {
   const { lang, setLang, t } = useLang()
   const { health } = useHealth()
+  const { authRequired, user, signOut } = useAuth()
   const up = health?.status === 'ok'
   return (
     <header style={{ position: 'sticky', top: 0, zIndex: 50 }}>
@@ -56,6 +58,19 @@ export const Navbar: React.FC<{ onMenu: () => void }> = ({ onMenu }) => {
           <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
           <button className={lang === 'hi' ? 'active' : ''} onClick={() => setLang('hi')}>हिन्दी</button>
         </div>
+        {authRequired && user && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm nav-signout"
+            onClick={() => { signOut() }}
+            title={user.email ? `Sign out (${user.email})` : 'Sign out'}
+            aria-label="Sign out"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, padding: '6px 10px' }}
+          >
+            <LogOut size={15} />
+            <span className="nav-signout-label">{lang === 'hi' ? 'बाहर' : 'Sign out'}</span>
+          </button>
+        )}
       </div>
     </header>
   )
@@ -285,6 +300,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           .nav-title { font-size: 0.85rem !important; }
           .nav-tagline { display: none !important; }
           .nav-health-label { display: none !important; }
+          .nav-signout-label { display: none !important; }
           .nav-lang button { padding: 4px 8px !important; font-size: 0.7rem !important; }
           .app-footer { padding-bottom: 68px !important; }
         }
