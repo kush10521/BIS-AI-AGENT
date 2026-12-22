@@ -2,7 +2,7 @@
 
 > An AI-powered assistant and compliance-readiness agent for Indian Standards and BIS services, built for industries and consumers. Every answer is grounded in official BIS data with source citations; when evidence is missing, it says so instead of guessing.
 
-**Live demo:** https://sih-2026107.vercel.app
+**Live demo:** https://bisguide.live *(Sign in with Email/Password or Google)*
 
 > **Note:** Independent project. **Not an official Bureau of Indian Standards (BIS) service.** The Compliance Readiness Score is a pre-audit readiness indicator, not an official BIS compliance score.
 
@@ -19,7 +19,17 @@
 | **Products** | Product records linked to applicable standards |
 | **Labs** | Recognized laboratory directory with state filter and scope details |
 | **Hallmarking** | HUID explainer, verification links, and hallmarking centre directory |
+| **Authentication** | Full login gate via **Supabase Auth** (Email/Password + **Google OAuth**) with JWT verification and auto token refresh |
 | **Bilingual** | English and Hindi (`language="hi"`) |
+
+### Key Highlights & Scale
+
+- **142,180 structured rows** across **49 PostgreSQL tables** (1,760 IS standards, 313 products, 446 recognized labs, 91 QCOs, schemes, manuals, hallmarking, FMCS, notifications, legal records)
+- **45,523 dense vectors** in Qdrant Cloud (`BAAI/bge-m3`, 1024-dim Cosine) embedded via Colab T4 GPU
+- **Production-deployed:** Docker Compose (React/Vite + FastAPI + Caddy) on AWS EC2 behind automatic Let's Encrypt **HTTPS** at **`https://bisguide.live`**
+- **Automated CI/CD:** GitHub Actions runs Python syntax + Vite TypeScript builds, deploys via SSH to EC2, and verifies `/api/health` on every push to `main`
+- **Performance optimizations:** Background `BGE-M3` pre-warming, dynamic INT8 CPU quantization, in-memory query vector caching (269× faster repeat retrieval: `45.73s → 0.17s`), and Groq `openai/gpt-oss-20b` (`3.29s` vs `22.91s` on 120B)
+- **Security hardening:** Fail-closed JWT middleware (`401` on all protected `/api/*` routes), per-IP rate limiting, streaming upload size bounds (`HTTP 413`), race-safe temp files, disabled prod Swagger docs, and Caddy security headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`, `Permissions-Policy`, `-Server`)
 
 ### Design Principles
 
@@ -34,17 +44,20 @@
 
 ```mermaid
 flowchart LR
-    U[User Browser] -->|HTTPS /api/*| FE["frontend/\nReact + TypeScript + Vite (Vercel)"]
-    FE -->|REST /api/*| API["backend/services/compliance_api/app.py\nFastAPI + Uvicorn (AWS EC2)"]
+    U[User Browser] -->|HTTPS| CADDY["Caddy Reverse Proxy\nAutomatic Let's Encrypt SSL (bisguide.live)"]
+    CADDY --> FE["frontend/\nReact 18 + TypeScript + Vite SPA"]
+    CADDY -->|/api/*| API["backend/services/compliance_api/app.py\nFastAPI + Uvicorn (Docker on AWS EC2)"]
+    API --> AUTH["backend/api/auth.py\nSupabase Auth JWT Verification"]
+    AUTH -.OAuth / Email.-> SA["Supabase Auth\n(Email + Google OAuth)"]
     API --> P5["backend/api/\nChat, Agent, Search, Lookup"]
     API --> P6["backend/services/\nCompliance & /api/fe Routes"]
     P5 --> LG["backend/agent/\nLangGraph Orchestrator (max 8 steps)"]
     LG --> TR["backend/tools/\n17 Core + 13 Compliance Tools"]
     P6 --> DP["backend/services/documents/\nPDF / DOCX / XLSX / TXT + OCR"]
     TR --> RET["backend/retrieval/\nHybrid Retriever + Reranker"]
-    RET --> PG["Supabase PostgreSQL\nschema: bis (structured authority)"]
-    RET --> QD["Qdrant Cloud\nbis_knowledge (BGE-M3 dense vectors)"]
-    P5 -.optional.-> LLM["OpenAI-compatible LLM"]
+    RET --> PG["Supabase PostgreSQL\nbis schema (142,180 rows)"]
+    RET --> QD["Qdrant Cloud\nbis_knowledge (45,523 BGE-M3 vectors)"]
+    P5 -.optional.-> LLM["Groq / OpenAI-compatible LLM\n(openai/gpt-oss-20b)"]
 ```
 
 For the detailed request flow (API → LangGraph nodes → retrieval → reranking → citations & guardrails), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -55,9 +68,13 @@ For the detailed request flow (API → LangGraph nodes → retrieval → reranki
 
 ```text
 BIS-AI-AGENT-main/
-├── frontend/                   # React 18 + TypeScript + Vite SPA (vercel.json stays here)
+├── .github/workflows/          # GitHub Actions CI/CD (build check + EC2 auto-deploy)
+├── deployment/
+│   ├── docker/                 # Dockerfile.backend, Dockerfile.frontend, Caddyfile
+│   └── aws/                    # EC2 setup & deployment helpers
+├── frontend/                   # React 18 + TypeScript + Vite SPA
 ├── backend/
-│   ├── api/                    # Core FastAPI app & routes (chat, agent, search, lookup, health)
+│   ├── api/                    # FastAPI app, Supabase auth middleware, chat/agent/search/lookup routes
 │   ├── agent/                  # LangGraph orchestrator, planner, executor, memory, guardrails, nodes/
 │   ├── retrieval/              # Hybrid retriever, Supabase/Qdrant facades, reranker, evidence
 │   ├── intelligence/           # Query understanding, intent, entities, response builder
@@ -144,8 +161,12 @@ Copy `.env.example` to `.env` (or `ingestion/.env` / `backend/.env`) and fill in
 | `RERANK_TOP` | Max reranked evidence items returned |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins |
 | `ADMIN_API_KEY` | Optional admin key for compliance routes |
+| `AUTH_REQUIRED` | Set to `1` to enforce Supabase Auth across `/api/*` and UI login gate |
+| `SUPABASE_URL` | Supabase project URL for Auth REST verification |
+| `SUPABASE_ANON_KEY` | Public Supabase `anon` / publishable key *(never `service_role`)* |
+| `AUTH_CACHE_TTL` | In-memory auth token verification cache TTL in seconds (default: `60`) |
 | `TESSERACT_CMD` | Optional path to Tesseract binary |
-| `VITE_API_BASE_URL` | Frontend env var: backend `/api` base URL in production |
+| `VITE_API_BASE_URL` | Frontend env var: backend `/api` base URL (empty for same-origin Caddy proxy) |
 
 ### 2. Install Backend Dependencies
 
@@ -217,10 +238,19 @@ python scripts/live_check2.py
 
 ---
 
-## Deployment
+## Deployment & CI/CD
 
-- **Frontend (Vercel):** Connect the `frontend/` directory as the Vercel project root (`frontend/vercel.json` stays in `frontend/`). Note: verify the rewrite destination in `frontend/vercel.json` matches your active backend URL.
-- **Backend (AWS EC2):** Run `uvicorn compliance_api.app:app --host 0.0.0.0 --port 8002` from `backend/services/` behind an HTTPS reverse proxy (Caddy/Nginx) and set `CORS_ORIGINS` to your frontend URL.
+### Production Architecture (`https://bisguide.live`)
+- **Single-EC2 Docker Compose** (`docker-compose.yml`): runs `bis-backend` (FastAPI + Uvicorn + pre-warmed INT8 `BGE-M3`) and `bis-web` (built React/Vite SPA served by **Caddy** with automatic **Let's Encrypt HTTPS** and `/api/*` reverse proxy).
+- **External managed services:** **Supabase** (PostgreSQL + Auth/Google OAuth), **Qdrant Cloud** (`bis_knowledge`), and **Groq** (`openai/gpt-oss-20b`).
+- **Domain & SSL:** Configured via `SITE_ADDRESS` and `CORS_ORIGINS` in `.env` on EC2; Caddy automatically issues and renews TLS certificates on ports `80`/`443`.
+- **GitHub Actions CI/CD** (`.github/workflows/deploy.yml`): on every push to `main`, runs `python -m compileall` and `npm ci && npm run build`, then SSHes into EC2 (via `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY` secrets), pulls `main`, runs `docker compose up -d --build`, prunes dangling images, and probes `https://bisguide.live/api/health`.
+
+### Manual EC2 Update
+
+```bash
+cd ~/BIS-AI-AGENT && git pull --ff-only origin main && docker compose up -d --build
+```
 
 ---
 
